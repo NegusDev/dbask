@@ -17,6 +17,8 @@ export async function describeTable(
     };
   }
 
+  if (context.accessPolicy?.isTableHidden(table)) return notFound(table);
+
   try {
     const schema = context.schemaCache
       ? await context.schemaCache.describeTable(context.database, table)
@@ -24,7 +26,7 @@ export async function describeTable(
 
     return {
       success: true,
-      data: schema,
+      data: context.accessPolicy ? context.accessPolicy.filterSchema(schema) : schema,
     };
   } catch (error) {
     return {
@@ -32,4 +34,9 @@ export async function describeTable(
       error: error instanceof Error ? error.message : `Failed to describe table "${table}".`,
     };
   }
+}
+
+/** A hidden table looks exactly like one that does not exist. */
+export function notFound(table: string): SqlToolResult {
+  return { success: false, error: `Table "${table}" was not found.` };
 }

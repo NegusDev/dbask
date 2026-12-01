@@ -48,13 +48,23 @@ See [Databases](/guide/databases).
 
 Start from the `.env.example` values and tune against your own database. Higher limits increase both resource use and the amount of data exposed to the model.
 
+## Access policy
+
+Hide tables and columns from the model. See [Access policy](/guide/access-policy) for the rule syntax and what is and is not covered.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `DBASK_POLICY_FILE` | Absolute path to a JSON file with `deny` and `allow` lists of `table` or `table.column` rules. dbask refuses to start if the file cannot be read or is invalid. | unset |
+| `DBASK_DENY` | Comma-separated rules to hide, for example `users.email,audit_*`. Added to the file's `deny` list. | unset |
+| `DBASK_ALLOW` | Comma-separated rules. When set, only these tables and columns are visible. Deny always wins. Combined with the file's `allow` list, only what both allow is visible. | unset |
+
 ## MCP server
 
 | Variable | Purpose | Default |
 |---|---|---|
 | `DBASK_MCP_CONTEXT` | `on` offers `dbask.md` to the connected MCP client as the `get_business_context` tool. It is sent to whichever AI app connects, so it is off by default. | `off` |
 
-`dbask mcp` reads only the [database](#database) and [limits](#limits) settings (`SQL_*` and `SCHEMA_CACHE_TTL_MS`), and needs no AI provider. See [MCP server](/guide/mcp).
+`dbask mcp` reads only the [database](#database), [limits](#limits) and [access policy](#access-policy) settings, and needs no AI provider. See [MCP server](/guide/mcp).
 
 ## Terminal and diagnostics
 

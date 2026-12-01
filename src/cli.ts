@@ -2,6 +2,7 @@
 
 import { Agent } from './core/agent/index.js';
 import { loadConfig } from './config/config.js';
+import { loadAccessPolicy } from './safety/access-policy.js';
 import { createDatabaseAdapter } from './database/index.js';
 import { createAiProvider } from './ai/factory.js';
 import { CliAgentObserver } from './cli-observer.js';
@@ -73,6 +74,8 @@ async function main(): Promise<void> {
   const { mode, question } = command;
 
   const config = loadConfig();
+  // A policy that cannot be read stops the run: it must never mean "no policy".
+  const accessPolicy = loadAccessPolicy();
   const errStyle = createStyle(process.stderr);
   const outStyle = createStyle(process.stdout);
 
@@ -96,6 +99,7 @@ async function main(): Promise<void> {
       database,
       safety: config.safety,
       schemaCache,
+      accessPolicy,
     },
     {
       maxSteps: config.agent.maxSteps,

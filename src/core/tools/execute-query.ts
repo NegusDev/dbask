@@ -1,5 +1,7 @@
 import type { SqlToolResult, ToolContext } from '../types/index.js';
+import { checkQueryAccess } from '../../safety/access-enforcement.js';
 import { validateSql } from '../../safety/sql-validator.js';
+import { schemaLookup } from './schema-lookup.js';
 
 export interface ExecuteQueryInput {
   sql: string;
@@ -17,6 +19,18 @@ export async function executeQuery(
       executionAttempted: false,
       error: validation.reason ?? 'SQL query failed validation.',
     };
+  }
+
+  if (context.accessPolicy?.isActive) {
+    const access = await checkQueryAccess(
+      validation.sql,
+      context.database.dialect,
+      context.accessPolicy,
+      schemaLookup(context),
+    );
+    if (!access.ok) {
+      return { success: false, executionAttempted: false, error: access.reason };
+    }
   }
 
   try {

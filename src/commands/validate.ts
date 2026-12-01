@@ -8,7 +8,8 @@ import {
   LEGACY_DATABASE_CONTEXT_FILE,
   loadDatabaseContext,
 } from '../context/db-context.js';
-import type { DatabaseAdapter, DatabaseContext } from '../core/types/index.js';
+import type { DatabaseAdapter, DatabaseContext, TableSchema } from '../core/types/index.js';
+import { AccessPolicy, loadAccessPolicy } from '../safety/access-policy.js';
 import { createStyle, plainStyle, type Style } from '../ui/style.js';
 
 export type CheckStatus = 'pass' | 'warn' | 'fail' | 'skip';
@@ -26,6 +27,8 @@ export interface ValidateDependencies {
   loadContext: () => Promise<DatabaseContext>;
   /** Path of a leftover `sql-ai.md`, if one exists. Used only to warn; never loaded. */
   findLegacyContext: () => Promise<string | undefined>;
+  /** Builds the access policy from the environment. Defaults to `loadAccessPolicy`. */
+  loadAccessPolicy?: () => AccessPolicy;
 }
 
 export interface ValidateOptions {
@@ -41,6 +44,7 @@ const defaultDependencies: ValidateDependencies = {
   createProvider: createAiProvider,
   loadContext: () => loadDatabaseContext(),
   findLegacyContext: () => findLegacyContextFile(),
+  loadAccessPolicy: () => loadAccessPolicy(),
 };
 
 function describeError(error: unknown): string {
@@ -136,6 +140,8 @@ export async function runValidationChecks(
         add('Database connection', 'pass', `Connected to ${where}; ${tables.length} table${tables.length === 1 ? '' : 's'} visible.`);
       }
 
+      await checkAccessPolicy(database, tables, deps, add);
+
       try {
         const relationships = await database.getRelationships();
 
@@ -210,6 +216,70 @@ export async function runValidationChecks(
   }
 
   return results;
+}
+
+const POLICY_CHECK = 'Access policy';
+const MAX_LISTED = 30;
+
+function summarize(names: string[]): string {
+  const shown = names.slice(0, MAX_LISTED).join(', ');
+  return names.length > MAX_LISTED ? `${shown}, and ${names.length - MAX_LISTED} more` : shown;
+}
+
+/**
+ * Shows what the model can see once the policy is applied, so exposure is
+ * something to check instead of something to assume.
+ */
+async function checkAccessPolicy(
+  database: DatabaseAdapter,
+  tables: Awaited<ReturnType<DatabaseAdapter['listTables']>>,
+  deps: ValidateDependencies,
+  add: (name: string, status: CheckStatus, detail: string) => void,
+): Promise<void> {
+  let policy: AccessPolicy;
+  try {
+    policy = (deps.loadAccessPolicy ?? (() => loadAccessPolicy()))();
+  } catch (error) {
+    add(POLICY_CHECK, 'fail', describeError(error));
+    return;
+  }
+
+  // No policy is the normal case, so it gets no line.
+  if (!policy.isActive) return;
+
+  try {
+    const schemas: TableSchema[] = [];
+    for (let i = 0; i < tables.length; i += 10) {
+      const batch = tables.slice(i, i + 10);
+      schemas.push(
+        ...(await Promise.all(
+          batch.map((table) => database.describeTable(table.schema ? `${table.schema}.${table.name}` : table.name)),
+        )),
+      );
+    }
+
+    const report = policy.report(schemas);
+    const parts = [
+      `${policy.rules().length} rule${policy.rules().length === 1 ? '' : 's'}.`,
+      `Visible tables (${report.visibleTables.length}): ${summarize(report.visibleTables) || 'none'}.`,
+      `Hidden tables (${report.hiddenTables.length}): ${summarize(report.hiddenTables) || 'none'}.`,
+      `Hidden columns (${report.hiddenColumns.length}): ${summarize(report.hiddenColumns) || 'none'}.`,
+    ];
+
+    if (report.unmatchedRules.length > 0) {
+      add(
+        POLICY_CHECK,
+        'warn',
+        `${parts.join(' ')} These rules match nothing, so check for typos: ${report.unmatchedRules.join(', ')}.`,
+      );
+    } else if (report.visibleTables.length === 0) {
+      add(POLICY_CHECK, 'warn', `${parts.join(' ')} The model would see no tables at all.`);
+    } else {
+      add(POLICY_CHECK, 'pass', parts.join(' '));
+    }
+  } catch (error) {
+    add(POLICY_CHECK, 'fail', describeError(error));
+  }
 }
 
 const SYMBOLS: Record<CheckStatus, string> = {
