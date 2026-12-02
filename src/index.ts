@@ -57,3 +57,6 @@ export type {
 } from './core/types/index.js';
 
 export { SchemaCache } from './schema/cache.js';
+
+export { AccessPolicy, loadAccessPolicy } from './safety/access-policy.js';
+export type { AccessPolicyConfig } from './safety/access-policy.js';

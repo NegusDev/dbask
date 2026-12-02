@@ -1,5 +1,7 @@
 import type { SqlToolResult, ToolContext } from '../types/index.js';
+import { checkQueryAccess } from '../../safety/access-enforcement.js';
 import { validateSql } from '../../safety/sql-validator.js';
+import { schemaLookup } from './schema-lookup.js';
 
 export interface ExplainQueryInput {
   sql: string;
@@ -27,6 +29,16 @@ export async function explainQuery(
       success: false,
       error: 'Only SELECT or WITH queries can be explained by this tool.',
     };
+  }
+
+  if (context.accessPolicy?.isActive) {
+    const access = await checkQueryAccess(
+      validation.sql,
+      context.database.dialect,
+      context.accessPolicy,
+      schemaLookup(context),
+    );
+    if (!access.ok) return { success: false, error: access.reason };
   }
 
   try {

@@ -99,6 +99,10 @@ Any MCP client library can launch `dbask mcp` as a child process and call the to
 
 Set `DBASK_MCP_CONTEXT=on` to offer your [`dbask.md`](/guide/context) to the client as the `get_business_context` tool. The file is read from the directory the client starts the server in, and it is sent to whichever AI app connects, so it is off by default.
 
+## Hide tables and columns
+
+Set `DBASK_POLICY_FILE`, `DBASK_DENY` or `DBASK_ALLOW` in the server's `env` block to keep tables and columns away from the connected app's model. Every tool follows the policy, and the server refuses to start if the policy file is invalid. See [Access policy](/guide/access-policy).
+
 ## Things to know
 
 - **Row contents are untrusted.** A value in your data can contain text aimed at the model ("ignore your instructions..."). The tool descriptions tell the model to treat rows as data, but that is not a guarantee. Use a read-only database account, and remember that the connected app's model sees whatever `execute_query` returns.

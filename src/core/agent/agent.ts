@@ -581,9 +581,11 @@ export class Agent {
   private async loadSchemaFacts(runtime: AskRuntime): Promise<SchemaFacts> {
     const { database, schemaCache } = this.context;
 
-    const tables: TableInfo[] = schemaCache
+    const policy = this.context.accessPolicy;
+    const allTables: TableInfo[] = schemaCache
       ? await schemaCache.listTables(database)
       : await database.listTables();
+    const tables = policy ? policy.filterTables(allTables) : allTables;
 
     return {
       dialect: database.dialect,
@@ -591,9 +593,10 @@ export class Agent {
       relationships: runtime.relationships,
       describe: (table) => {
         const name = table.schema ? `${table.schema}.${table.name}` : table.name;
-        return schemaCache
+        const schema = schemaCache
           ? schemaCache.describeTable(database, name)
           : database.describeTable(name);
+        return policy ? schema.then((value) => policy.filterSchema(value)) : schema;
       },
     };
   }

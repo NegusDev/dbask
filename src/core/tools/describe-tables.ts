@@ -1,4 +1,5 @@
 import type { SqlToolResult, ToolContext } from '../types/index.js';
+import { notFound } from './describe-table.js';
 
 export interface DescribeTablesInput {
   tables: string[];
@@ -18,12 +19,18 @@ export async function describeTables(
     return { success: false, error: 'A maximum of 10 tables can be described at once.' };
   }
 
+  const hidden = tables.find((table) => context.accessPolicy?.isTableHidden(table));
+  if (hidden) return notFound(hidden);
+
   try {
     const schemas = context.schemaCache
       ? await context.schemaCache.describeTables(context.database, tables)
       : await Promise.all(tables.map((table) => context.database.describeTable(table)));
 
-    return { success: true, data: schemas };
+    return {
+      success: true,
+      data: context.accessPolicy ? schemas.map((schema) => context.accessPolicy!.filterSchema(schema)) : schemas,
+    };
   } catch (error) {
     return {
       success: false,

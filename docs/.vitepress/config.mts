@@ -44,6 +44,7 @@ export default defineConfig({
         text: 'Trust and accuracy',
         items: [
           { text: 'Safety model', link: '/guide/safety' },
+          { text: 'Access policy', link: '/guide/access-policy' },
           { text: 'Query plan', link: '/guide/query-plan' },
           { text: 'Evals and benchmarks', link: '/guide/evals' },
         ],

@@ -77,12 +77,13 @@ jobs:
         with:
           # Site-internal links (/guide/x) resolve against docs/ with a .md extension.
           # Excluded: badges (slow, flaky), npm (blocks bots), edit/security pages (need a login),
-          # and the docs site itself (it does not exist until the first deploy).
+          # the docs site itself (it does not exist until the first deploy), and files in
+          # docs/public, which the site serves from its root but lychee looks for in docs/.
           args: >-
             --no-progress --root-dir ${{ github.workspace }}/docs --fallback-extensions md --max-retries 3 --retry-wait-time 5
             --accept 200,201,204,429
             --exclude 'img\.shields\.io' --exclude 'npmjs\.com'
-            --exclude 'github\.com/.*/(edit|security)' --exclude 'negusdev\.github\.io/dbask'
+            --exclude 'github\.com/.*/(edit|security)' --exclude 'negusdev\.github\.io/dbask' --exclude 'dbask-architecture\.gif$'
             'docs/**/*.md' 'README.md'
           fail: true
 

@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { SchemaCache } from '../schema/cache.js';
+import type { AccessPolicy } from '../safety/access-policy.js';
 import { executeTool, type ToolName } from '../core/tools/registry.js';
 import { toolInputSchemas } from '../core/tools/schemas.js';
 import type { DatabaseAdapter, SqlSafetyPolicy, ToolContext } from '../core/types/index.js';
@@ -12,6 +13,8 @@ export interface DbaskMcpServerOptions {
   database: DatabaseAdapter;
   safety: SqlSafetyPolicy;
   schemaCache?: SchemaCache;
+  /** Hides tables and columns from the connected AI app. */
+  accessPolicy?: AccessPolicy;
   /** Contents of `dbask.md`. When set, the `get_business_context` tool is offered. */
   businessContext?: string;
   version: string;
@@ -53,6 +56,7 @@ export function createDbaskMcpServer(options: DbaskMcpServerOptions): McpServer 
     database: options.database,
     safety: options.safety,
     schemaCache: options.schemaCache,
+    accessPolicy: options.accessPolicy,
   };
 
   const server = new McpServer(

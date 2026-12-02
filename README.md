@@ -36,6 +36,7 @@ The CLI and the SDK run dbask's agent, which uses your AI provider to plan the q
 
 - **Natural-language questions** through the CLI or the TypeScript SDK.
 - **MCP server** (`dbask mcp`): read-only database tools for Claude Desktop, Cursor, Zed, or any MCP client, with no AI key needed.
+- **Access policy:** hide tables and columns from the model with a deny or allow list, so you can point dbask at a production replica.
 - **Bring your own model:** OpenRouter, Google Gemini, DeepSeek, Groq, Cerebras, or Ollama.
 - **Schema-aware agent** with tools for listing tables, describing tables, discovering foreign keys, running queries, and `EXPLAIN`.
 - **Safety by default:** SQL validation, row, size and time limits, a read-only session enforced by the database, and foreign-key discovery before any SQL runs.
