@@ -34,7 +34,6 @@ Around the tools, the agent adds its own bounds: at most three SQL attempts per 
 
 - The validator and the policy check read SQL text without a full SQL parser. That is why they are conservative.
 - Nothing here limits *which rows* a user may see. There is no per-user or per-tenant access control; the database account is the boundary.
-- On MySQL and MariaDB, a result is loaded fully before the row limit is applied, so a very wide query can use a lot of memory before it is cut.
 
 ## Where the code and tests are
 

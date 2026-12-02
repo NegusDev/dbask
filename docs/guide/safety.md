@@ -25,7 +25,6 @@ dbask applies several independent safeguards, but **it is not a complete securit
 - **Reading data you should not see.** If the account can read a table or column, a question can reach it. dbask has no per-user or per-tenant access control yet; the database account is the access boundary. An [access policy](/guide/access-policy) can hide tables and columns from the model, but it is defense in depth: for sensitive data, also grant the account only the columns it should read.
 - **Functions with side effects.** The validator cannot recognize user-defined functions that write. This is one more reason to use a read-only account.
 - **Prompt injection through data.** Text stored in your rows can try to instruct the model. Tool descriptions tell the model to treat rows as data, but that is not a guarantee. The read-only layers limit the damage to bad reads and bad answers, not writes.
-- **Large reads on MySQL and MariaDB.** Results are fetched fully before the row limit applies, so a query that returns a huge result still costs memory before it is cut.
 
 ## Data handling
 

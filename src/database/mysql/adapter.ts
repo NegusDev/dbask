@@ -1,9 +1,11 @@
 import mysql, {
   type ConnectionOptions,
   type Pool,
+  type PoolConnection,
   type PoolOptions,
   type RowDataPacket,
 } from 'mysql2/promise';
+import type { Readable } from 'node:stream';
 import type {
   ColumnInfo,
   DatabaseAdapter,
@@ -15,7 +17,7 @@ import type {
   TableInfo,
   TableSchema,
 } from '../../core/types/index.js';
-import { limitRows } from '../result-limits.js';
+import { RowCollector } from '../result-limits.js';
 
 export interface MySqlAdapterConfig {
   host: string;
@@ -38,6 +40,22 @@ function relationKind(tableType: unknown): 'table' | 'view' {
 
 /** How long a cancelled query may take to report back before its connection is dropped. */
 const KILL_GRACE_MS = 3_000;
+
+/**
+ * The driver's callback-style connection, which the promise wrapper holds as
+ * `.connection` and its types do not describe. Only a query can be streamed
+ * from it.
+ */
+interface StreamingConnection {
+  query(sql: string): { stream(): Readable };
+}
+
+/** What a statement gets to work with while it runs on a held connection. */
+interface StatementRun {
+  connection: PoolConnection;
+  /** Throws the connection away (and cancels the statement) instead of returning it to the pool. */
+  discardConnection(): void;
+}
 
 export class MySqlAdapter implements DatabaseAdapter {
   readonly dialect = 'mysql' as const;
@@ -173,13 +191,9 @@ export class MySqlAdapter implements DatabaseAdapter {
     const maxResultBytes = options.maxResultBytes ?? 1_048_576;
     const startedAt = performance.now();
 
-    const rawRows = await this.queryWithTimeout(sql, timeoutMs);
-
-    const fetched = Array.isArray(rawRows)
-      ? (rawRows as RowDataPacket[]).map((row) => ({ ...row }))
-      : [];
-
-    const { rows, truncated } = limitRows(fetched, maxRows, maxResultBytes);
+    const { rows, truncated } = await this.queryWithTimeout(timeoutMs, (run) =>
+      this.readRows(run, sql, maxRows, maxResultBytes),
+    );
 
     return {
       rows,
@@ -190,12 +204,58 @@ export class MySqlAdapter implements DatabaseAdapter {
   }
 
   async explainQuery(sql: string): Promise<QueryPlan> {
-    const rows = await this.queryWithTimeout(`EXPLAIN ${sql}`, 10_000);
+    const rows = await this.queryWithTimeout(10_000, async ({ connection }) => {
+      const [result] = await connection.query(`EXPLAIN ${sql}`);
+      return result;
+    });
 
     return {
       sql,
       plan: rows,
     };
+  }
+
+  /**
+   * Reads a result row by row and stops as soon as the row or byte limit is
+   * reached, so a huge result never has to fit in memory. (The driver otherwise
+   * loads every row before returning, and the limits would only apply after
+   * that.) MySQL has no cursor to fetch from, so the server keeps sending rows;
+   * once we stop reading, the connection is thrown away and the statement is
+   * cancelled from a second connection.
+   */
+  private readRows(
+    run: StatementRun,
+    sql: string,
+    maxRows: number,
+    maxBytes: number,
+  ): Promise<{ rows: Record<string, unknown>[]; truncated: boolean }> {
+    const collector = new RowCollector(maxRows, maxBytes);
+
+    return new Promise((resolve, reject) => {
+      const stream = (run.connection.connection as unknown as StreamingConnection).query(sql).stream();
+      let settled = false;
+
+      const finish = (error?: Error): void => {
+        if (settled) return;
+        settled = true;
+        if (error) reject(error);
+        else resolve({ rows: collector.rows, truncated: collector.truncated });
+      };
+
+      stream.on('data', (row: Record<string, unknown>) => {
+        if (settled) return;
+        if (collector.add({ ...row })) {
+          // Full. Whatever the server still has to send is not read.
+          settled = true;
+          stream.destroy();
+          run.discardConnection();
+          resolve({ rows: collector.rows, truncated: true });
+        }
+      });
+      stream.on('error', (error: Error) => finish(error));
+      stream.on('end', () => finish());
+      stream.on('close', () => finish(new Error('The connection closed before the result was complete.')));
+    });
   }
 
   /**
@@ -216,7 +276,7 @@ export class MySqlAdapter implements DatabaseAdapter {
    * refused by the server (error 1792), as on PostgreSQL. A read-only database
    * account is still recommended.
    */
-  private async queryWithTimeout(sql: string, timeoutMs: number): Promise<unknown> {
+  private async queryWithTimeout<T>(timeoutMs: number, work: (run: StatementRun) => Promise<T>): Promise<T> {
     const connection = await this.pool.getConnection();
     const threadId = connection.threadId;
 
@@ -248,6 +308,16 @@ export class MySqlAdapter implements DatabaseAdapter {
       giveUp?.(timeoutError());
     };
 
+    // Used when we stop reading a result early: the connection still has unread
+    // rows queued, so it must not go back to the pool.
+    const discardConnection = (): void => {
+      if (destroyed) return;
+      destroyed = true;
+      connection.destroy();
+      // The server stops on its own once it cannot write; this makes it prompt.
+      this.killQuery(threadId).catch(() => undefined);
+    };
+
     const abandoned = new Promise<never>((_, reject) => {
       giveUp = reject;
     });
@@ -259,16 +329,16 @@ export class MySqlAdapter implements DatabaseAdapter {
       backstop = setTimeout(abandon, KILL_GRACE_MS);
     }, timeoutMs);
 
-    const query = connection.query(sql);
+    const statement = work({ connection, discardConnection });
     // If we stop waiting for it, its eventual failure must not go unhandled.
-    query.catch(() => undefined);
+    statement.catch(() => undefined);
 
     try {
-      const [rows] = await Promise.race([query, abandoned]);
+      const result = await Promise.race([statement, abandoned]);
       // MySQL 8 answers an interrupted SLEEP() with a normal result rather than
       // an error, so a result that arrives after the timeout fired is not valid.
       if (timedOut) throw timeoutError();
-      return rows;
+      return result;
     } catch (error) {
       if (timedOut) throw error instanceof Error && error.message.startsWith('Query timed out') ? error : timeoutError(error);
       throw error;

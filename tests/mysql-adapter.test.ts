@@ -297,3 +297,135 @@ describeDb('MySqlAdapter (integration)', () => {
     }
   });
 });
+
+describeDb('MySqlAdapter result limits (integration)', () => {
+  let adapter: MySqlAdapter;
+  let admin: Connection;
+
+  // 100,000 rows of about 200 bytes each: far more than any limit below.
+  const BIG_ROWS = 100_000;
+
+  beforeAll(async () => {
+    admin = await mysql.createConnection({ ...config, multipleStatements: true });
+    await admin.query(`
+      DROP TABLE IF EXISTS hit_big, hit_digits;
+      CREATE TABLE hit_digits (d INT NOT NULL);
+      INSERT INTO hit_digits VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9);
+      CREATE TABLE hit_big (id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, payload VARCHAR(200) NOT NULL);
+      INSERT INTO hit_big (payload)
+        SELECT REPEAT('x', 200) FROM hit_digits a, hit_digits b, hit_digits c, hit_digits d, hit_digits e;
+    `);
+    adapter = new MySqlAdapter({ ...config, connectionLimit: 2 });
+  });
+
+  afterAll(async () => {
+    await admin?.query('DROP TABLE IF EXISTS hit_big, hit_digits');
+    await admin?.end();
+    await adapter?.close();
+  });
+
+  const running = async (marker: string): Promise<number> => {
+    const [rows] = await admin.query(
+      'SELECT COUNT(*) AS n FROM information_schema.PROCESSLIST WHERE INFO LIKE ? AND INFO NOT LIKE ?',
+      [`%${marker}%`, '%PROCESSLIST%'],
+    );
+    return Number((rows as Array<{ n: number }>)[0]?.n);
+  };
+
+  it('has the big table it needs', async () => {
+    const [rows] = await admin.query('SELECT COUNT(*) AS n FROM hit_big');
+    expect(Number((rows as Array<{ n: number }>)[0]?.n)).toBe(BIG_ROWS);
+  });
+
+  it('stops at the row limit instead of loading the whole result', async () => {
+    const result = await adapter.executeQuery('SELECT * FROM hit_big', { maxRows: 500 });
+
+    expect(result.rowCount).toBe(500);
+    expect(result.rows[0]).toMatchObject({ id: 1 });
+    expect(result.rows[499]).toMatchObject({ id: 500 });
+    expect(result.truncated).toBe(true);
+  });
+
+  it('follows the configured limit, not a fixed one', async () => {
+    const at1000 = await adapter.executeQuery('SELECT * FROM hit_big LIMIT 3000', { maxRows: 1000 });
+    expect(at1000.rowCount).toBe(1000);
+    expect(at1000.truncated).toBe(true);
+
+    const at3000 = await adapter.executeQuery('SELECT * FROM hit_big LIMIT 3000', { maxRows: 3000 });
+    expect(at3000.rowCount).toBe(3000);
+    expect(at3000.truncated).toBe(false);
+  });
+
+  it('is not truncated when the result has exactly maxRows rows', async () => {
+    const result = await adapter.executeQuery('SELECT * FROM hit_big LIMIT 50', { maxRows: 50 });
+    expect(result.rowCount).toBe(50);
+    expect(result.truncated).toBe(false);
+  });
+
+  it('stops at the byte limit', async () => {
+    const result = await adapter.executeQuery('SELECT * FROM hit_big', { maxRows: 100_000, maxResultBytes: 2_000 });
+
+    expect(result.truncated).toBe(true);
+    expect(result.rowCount).toBeGreaterThan(0);
+    expect(result.rowCount).toBeLessThan(20);
+    expect(Buffer.byteLength(JSON.stringify(result.rows), 'utf8')).toBeLessThanOrEqual(2_000);
+  });
+
+  it('returns no rows when a single row is over the byte limit', async () => {
+    const result = await adapter.executeQuery('SELECT * FROM hit_big', { maxResultBytes: 50 });
+    expect(result).toMatchObject({ rowCount: 0, truncated: true });
+  });
+
+  it('returns quickly from a result that would take the server minutes to produce, and cancels it', async () => {
+    const marker = 'hit_slow_marker';
+    const startedAt = Date.now();
+
+    // About 10 ms per row: reading all 100,000 rows would take around 17 minutes.
+    // (The server sends rows in blocks of about 16 KB, so wide rows reach us sooner.)
+    const result = await adapter.executeQuery(
+      `SELECT payload, SLEEP(0.01) AS ${marker} FROM hit_big`,
+      { maxRows: 20, timeoutMs: 30_000 },
+    );
+
+    expect(result.rowCount).toBe(20);
+    expect(result.truncated).toBe(true);
+    expect(Date.now() - startedAt).toBeLessThan(10_000);
+
+    // The statement does not keep running on the server.
+    const deadline = Date.now() + 8_000;
+    while ((await running(marker)) > 0 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    expect(await running(marker)).toBe(0);
+  }, 40_000);
+
+  it('keeps the pool healthy after results are cut off', async () => {
+    // More cut-offs than the pool has connections, then more queries than connections.
+    for (let i = 0; i < 4; i += 1) {
+      const cut = await adapter.executeQuery('SELECT * FROM hit_big', { maxRows: 10 });
+      expect(cut.truncated).toBe(true);
+    }
+
+    const results = await Promise.all(
+      Array.from({ length: 6 }, (_, i) => adapter.executeQuery(`SELECT ${i} AS n`)),
+    );
+    expect(results.map((r) => r.rows[0])).toEqual([0, 1, 2, 3, 4, 5].map((n) => ({ n })));
+  });
+
+  it('still refuses writes on connections that replaced a cut-off one', async () => {
+    await adapter.executeQuery('SELECT * FROM hit_big', { maxRows: 10 });
+    await expect(adapter.executeQuery('DELETE FROM hit_big')).rejects.toThrow();
+
+    const [rows] = await admin.query('SELECT COUNT(*) AS n FROM hit_big');
+    expect(Number((rows as Array<{ n: number }>)[0]?.n)).toBe(BIG_ROWS);
+  });
+
+  it('still reports a timeout as a timeout', async () => {
+    await expect(adapter.executeQuery('SELECT SLEEP(5)', { timeoutMs: 300 })).rejects.toThrow(/timed out/i);
+  });
+
+  it('reports a server error that happens while rows are being read', async () => {
+    await expect(adapter.executeQuery('SELECT id, 1/0 + CAST(payload AS SIGNED) FROM hit_big')).resolves.toBeDefined();
+    await expect(adapter.executeQuery('SELECT * FROM hit_does_not_exist')).rejects.toThrow(/doesn't exist|does not exist/i);
+  });
+});

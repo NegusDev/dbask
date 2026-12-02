@@ -17,8 +17,9 @@ An adapter is the only code that talks to a database. It lists tables, describes
 
 1. Take a pooled connection and set the session read-only (`SET SESSION TRANSACTION READ ONLY`), then open `START TRANSACTION READ ONLY`.
 2. Start the query and a timer for `SQL_QUERY_TIMEOUT_MS`.
-3. If the timer fires, send `KILL QUERY` for that connection from a separate short-lived connection. If the kill fails, or the server does not respond within 3 seconds, destroy the connection so the pool can recover.
-4. Apply the row and byte limits, `ROLLBACK`, and release the connection.
+3. Read the result as a stream, row by row, counting rows and bytes against `SQL_MAX_ROWS` and `SQL_MAX_RESULT_BYTES` as they arrive. MySQL has no cursor to fetch from, so the server keeps sending rows; reading as a stream is what lets us stop. When a limit is reached, stop reading, destroy the connection (it still has unread rows queued), send `KILL QUERY` for it from a separate connection, and return the rows so far, flagged `truncated`.
+4. If the timer fires first, send `KILL QUERY` the same way. If the kill fails, or the server does not respond within 3 seconds, destroy the connection so the pool can recover.
+5. Otherwise `ROLLBACK` and release the connection.
 
 ## Rules that always hold
 
@@ -36,7 +37,10 @@ An adapter is the only code that talks to a database. It lists tables, describes
 
 ## Known limits
 
-- The MySQL adapter loads the whole result before applying the row limit, so a very wide query can use a lot of memory before it is cut. PostgreSQL reads through a cursor and does not have this problem. Fixing it for MySQL is on the roadmap.
+- The memory a query can use is bounded by the smaller of the row limit and the byte limit. Raising both raises the ceiling: `SQL_MAX_ROWS=100000` with `SQL_MAX_RESULT_BYTES=200000000` allows roughly 200 MB for one query.
+- MySQL sends rows in blocks of about 16 KB, so for a query that produces rows slowly (heavy per-row work), the first rows arrive when the first block fills, not one by one.
+- A single very large row (a big `BLOB` or `LONGTEXT`) is still read whole. The server's `max_allowed_packet` setting caps this in practice.
+- Stopping early costs one extra connection to send the cancel and a new connection for the pool afterwards. That is paid only when a result is cut off.
 - A read-only transaction does not stop a read from being expensive. The timeout does.
 - dbask has not been tested against PgBouncer-style poolers that run in transaction mode.
 
