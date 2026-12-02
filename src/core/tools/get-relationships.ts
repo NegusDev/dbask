@@ -1,5 +1,5 @@
 import type { SqlToolResult, ToolContext } from '../types/index.js';
-import { notFound } from './describe-table.js';
+import { tableHidden } from './describe-table.js';
 
 export interface GetRelationshipsInput {
   table?: string;
@@ -11,7 +11,7 @@ export async function getRelationships(
 ): Promise<SqlToolResult> {
   const table = input.table?.trim() || undefined;
 
-  if (table && context.accessPolicy?.isTableHidden(table)) return notFound(table);
+  if (table && context.accessPolicy?.isTableHidden(table)) return tableHidden(table);
 
   try {
     const relationships = table

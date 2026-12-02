@@ -1,5 +1,5 @@
 import type { SqlDialect, TableInfo, TableSchema } from '../core/types/index.js';
-import type { AccessPolicy } from './access-policy.js';
+import { hiddenColumnMessage, hiddenTableMessage, type AccessPolicy } from './access-policy.js';
 import { tokenizeSql, type SqlToken } from './sql-tokenizer.js';
 
 /**
@@ -166,7 +166,7 @@ export async function checkQueryAccess(
     return {
       ok: false,
       reason:
-        'SHOW and DESCRIBE are not available while an access policy is active. Use the describe_table tool instead.',
+        'SHOW and DESCRIBE are blocked by the access policy because they list hidden tables and columns. Use the describe_table tool instead.',
     };
   }
 
@@ -183,7 +183,7 @@ export async function checkQueryAccess(
     if (catalog) {
       return {
         ok: false,
-        reason: `System catalogs (${name}) are not available while an access policy is active. Use the list_tables and describe_table tools instead.`,
+        reason: `System catalogs (${name}) are blocked by the access policy because they list hidden tables and columns. Use the list_tables and describe_table tools instead.`,
       };
     }
   }
@@ -216,7 +216,7 @@ export async function checkQueryAccess(
   for (const [name, tables] of mentioned) {
     for (const table of tables) {
       if (policy.isTableHidden(table.name)) {
-        return { ok: false, reason: `Table "${table.name}" is not available.` };
+        return { ok: false, reason: hiddenTableMessage(table.name) };
       }
 
       let schema: TableSchema;
@@ -245,7 +245,7 @@ export async function checkQueryAccess(
     if (column) {
       return {
         ok: false,
-        reason: `Column "${column}" is not available. Use only the columns that describe_table lists.`,
+        reason: hiddenColumnMessage(column),
       };
     }
   }
@@ -258,7 +258,7 @@ export async function checkQueryAccess(
     if (isWord(token, 'NATURAL')) {
       return {
         ok: false,
-        reason: `NATURAL JOIN is not available here because it joins on every shared column. Join explicitly with ON. ${listColumns}`,
+        reason: `NATURAL JOIN is blocked by the access policy because it joins on every shared column, hidden ones included. Join explicitly with ON. ${listColumns}`,
       };
     }
 
@@ -280,7 +280,7 @@ export async function checkQueryAccess(
         (next.type === 'word' && STAR_SUFFIX_WORDS.has(next.value));
 
       if (selectsAll) {
-        return { ok: false, reason: `SELECT * is not available here because it would include hidden columns. ${listColumns}` };
+        return { ok: false, reason: `SELECT * is blocked by the access policy because it would include hidden columns. ${listColumns}` };
       }
     }
   }
@@ -315,7 +315,7 @@ export async function checkQueryAccess(
 
       return {
         ok: false,
-        reason: `Using "${name}" as a whole row would include hidden columns. Select the columns you need by name.`,
+        reason: `Using "${name}" as a whole row is blocked by the access policy because it would include hidden columns. Select the columns you need by name.`,
       };
     }
   }

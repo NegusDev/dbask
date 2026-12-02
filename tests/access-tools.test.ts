@@ -54,16 +54,18 @@ describe('tools with an access policy', () => {
     ]);
   });
 
-  it('describing a hidden table looks like a table that does not exist, without touching the database', async () => {
+  it('says plainly that a hidden table is hidden, without touching the database', async () => {
     const db = database();
     const result = await executeTool('describe_table', { table: 'audit_log' }, context(policy, db));
 
-    expect(result).toEqual({ success: false, error: 'Table "audit_log" was not found.' });
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('Table "audit_log" is hidden by the access policy');
+    expect(result.error).toContain('tell the user that this data is restricted');
     expect(db.describeTable).not.toHaveBeenCalled();
 
     const many = await executeTool('describe_tables', { tables: ['users', 'audit_log'] }, context(policy, db));
     expect(many.success).toBe(false);
-    expect(many.error).toContain('was not found');
+    expect(many.error).toContain('is hidden by the access policy');
   });
 
   it('get_relationships leaves out links to hidden tables', async () => {
@@ -72,6 +74,7 @@ describe('tools with an access policy', () => {
 
     const hidden = await executeTool('get_relationships', { table: 'audit_log' }, context(policy));
     expect(hidden.success).toBe(false);
+    expect(hidden.error).toContain('is hidden by the access policy');
   });
 
   it('execute_query and explain_query refuse hidden data before the database sees it', async () => {
@@ -82,6 +85,7 @@ describe('tools with an access policy', () => {
       const run = await executeTool('execute_query', { sql }, ctx);
       expect(run.success, sql).toBe(false);
       expect(run.executionAttempted, sql).toBe(false);
+      expect(run.error, sql).toMatch(/hidden by the access policy|blocked by the access policy/);
 
       const explain = await executeTool('explain_query', { sql }, ctx);
       expect(explain.success, sql).toBe(false);
