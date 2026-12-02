@@ -25,6 +25,7 @@ Only the key for the selected provider is needed. See [AI providers](/guide/prov
 
 | Variable | Purpose | Default |
 |---|---|---|
+| `DATABASE_URL` | One connection URL, as given by hosted databases: `postgres://user:password@host:5432/dbname?sslmode=require`. It fills in the `DB_*` settings below; a `DB_*` variable that is set explicitly wins over the URL. See [Hosted databases](/guide/databases#hosted-databases-neon-supabase-and-others). | unset |
 | `DB_DRIVER` | `mysql` (also MariaDB) or `postgres`. | `mysql` |
 | `DB_HOST` | Hostname or IP. | `127.0.0.1` |
 | `DB_PORT` | Port. Empty means the driver default. | `3306` for mysql, `5432` for postgres |
