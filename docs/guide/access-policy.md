@@ -84,7 +84,7 @@ If `DBASK_POLICY_FILE` is set but the file is missing, is not valid JSON, or con
 ## What the model sees
 
 - `list_tables` and the agent's schema overview leave out hidden tables.
-- `describe_table` and `describe_tables` leave out hidden columns. Asking about a hidden table gives the same answer as asking about a table that does not exist.
+- `describe_table` and `describe_tables` leave out hidden columns. Asking about a hidden table gives a clear error that names the policy.
 - `get_relationships` leaves out any foreign key that touches a hidden table or column, so the model cannot discover a join into hidden data.
 - `execute_query` and `explain_query` check the SQL before it reaches the database.
 
@@ -103,7 +103,20 @@ The SQL check looks at every name in the query. It refuses a query when it canno
 | `SELECT ... FROM information_schema.columns` | System catalogs list every name. On PostgreSQL this includes `pg_catalog` tables such as `pg_attribute`. |
 | `SELECT users FROM users` (PostgreSQL) | A whole-row reference returns every column. |
 
-The error message says what to change, and the model usually retries with explicit columns.
+Every refusal says that the access policy did it, so the model can tell you the data is restricted instead of guessing or reporting a broken query:
+
+```
+Table "audit_log" is hidden by the access policy and cannot be queried. This is a restriction
+set by whoever runs this database, not a missing object. Do not try to read it another way;
+tell the user that this data is restricted.
+```
+
+```
+Column "users.email" is hidden by the access policy and cannot be read, filtered or sorted on. ...
+Use only the columns that describe_table lists.
+```
+
+The error repeats a name the model itself wrote, so it reveals nothing new. It does confirm that a table or column with that name exists, which is why `describe_table` never lists hidden names in the first place. For refusals caused by how a query is written (`SELECT *`, `NATURAL JOIN`) the message says what to change, and the model usually retries with explicit columns.
 
 **Some safe queries are refused on purpose.** The check works on names, not on a full parse. If `users.email` is hidden and a query also uses a column called `email` from a different table while `users` is in the query, it is refused. A false rejection costs one retry. A miss would leak data, so the check errs on the side of refusing.
 

@@ -1,5 +1,5 @@
 import type { SqlToolResult, ToolContext } from '../types/index.js';
-import { notFound } from './describe-table.js';
+import { tableHidden } from './describe-table.js';
 
 export interface DescribeTablesInput {
   tables: string[];
@@ -20,7 +20,7 @@ export async function describeTables(
   }
 
   const hidden = tables.find((table) => context.accessPolicy?.isTableHidden(table));
-  if (hidden) return notFound(hidden);
+  if (hidden) return tableHidden(hidden);
 
   try {
     const schemas = context.schemaCache

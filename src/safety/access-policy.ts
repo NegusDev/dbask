@@ -281,3 +281,16 @@ export function loadAccessPolicy(env: NodeJS.ProcessEnv = process.env): AccessPo
 
   return AccessPolicy.fromSources(...sources);
 }
+
+const RESTRICTION =
+  'This is a restriction set by whoever runs this database, not a missing object. Do not try to read it another way; tell the user that this data is restricted.';
+
+/** What the model is told when it names a hidden table. */
+export function hiddenTableMessage(table: string): string {
+  return `Table "${table}" is hidden by the access policy and cannot be queried. ${RESTRICTION}`;
+}
+
+/** What the model is told when it names a hidden column. */
+export function hiddenColumnMessage(column: string): string {
+  return `Column "${column}" is hidden by the access policy and cannot be read, filtered or sorted on. ${RESTRICTION} Use only the columns that describe_table lists.`;
+}
