@@ -19,6 +19,7 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/quickstart' },
       { text: 'MCP', link: '/guide/mcp' },
       { text: 'Safety', link: '/guide/safety' },
+      { text: 'How it works', link: '/how-it-works/' },
       { text: 'npm', link: 'https://www.npmjs.com/package/@negusdev/dbask' },
     ],
     sidebar: [
@@ -47,6 +48,17 @@ export default defineConfig({
           { text: 'Access policy', link: '/guide/access-policy' },
           { text: 'Query plan', link: '/guide/query-plan' },
           { text: 'Evals and benchmarks', link: '/guide/evals' },
+        ],
+      },
+      {
+        text: 'How it works',
+        items: [
+          { text: 'Overview', link: '/how-it-works/' },
+          { text: 'Safety pipeline', link: '/how-it-works/safety-pipeline' },
+          { text: 'Access policy', link: '/how-it-works/access-policy' },
+          { text: 'Database adapters', link: '/how-it-works/database-adapters' },
+          { text: 'Agent loop', link: '/how-it-works/agent-loop' },
+          { text: 'MCP server', link: '/how-it-works/mcp-server' },
         ],
       },
       {
