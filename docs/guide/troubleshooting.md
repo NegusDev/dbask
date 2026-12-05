@@ -11,6 +11,10 @@
 - A `verify-full` failure such as "self-signed certificate" means the server's CA is not trusted: set `NODE_EXTRA_CA_CERTS` to the CA file, or use `DB_SSL=require`.
 - PostgreSQL tables outside `public` appear as `schema.table` in `list_tables`; the agent is told to use names exactly as listed.
 
+### `ENETUNREACH` to an address like `2406:da1a:...`
+
+The host resolved to an IPv6 address your network cannot reach. Supabase's direct host (`db.<ref>.supabase.co`) is IPv6-only unless the IPv4 add-on is enabled. Use the **Session pooler** connection string instead (host `aws-<n>-<region>.pooler.supabase.com`, user `postgres.<project-ref>`). dbask stops and reports "Cannot reach the database" with this error rather than asking the model.
+
 ## Provider authentication or model errors
 
 - Confirm `AI_PROVIDER` matches the provider whose key you configured.

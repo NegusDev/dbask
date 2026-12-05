@@ -20,6 +20,12 @@ describe('connectionHint', () => {
     expect(connectionHint('connection is insecure', 'require')).toBeUndefined();
   });
 
+  it('explains an unreachable IPv6 address and points Supabase users to the Session pooler', () => {
+    const message = 'connect ENETUNREACH 2406:da1a:6b0:f61b:1234::1:5432 - Local (:::0)';
+    expect(connectionHint(message, 'require')).toMatch(/Session pooler/);
+    expect(connectionHint('connect ENETUNREACH 10.0.0.1:5432', 'require')).toBeUndefined();
+  });
+
   it('explains certificate failures when verifying', () => {
     expect(connectionHint('self-signed certificate in certificate chain', 'verify-full')).toMatch(/NODE_EXTRA_CA_CERTS/);
     expect(connectionHint('self-signed certificate', 'require')).toBeUndefined();

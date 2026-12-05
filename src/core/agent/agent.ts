@@ -81,6 +81,20 @@ interface AskRuntime {
   planSqlMismatches: number;
   queryAttempts: number;
   attemptedQueries: Set<string>;
+  /** Set when a tool failed because the database could not be reached. */
+  connectionError?: string;
+}
+
+const CONNECTION_FAILURE =
+  /\b(ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNRESET)\b|connection terminated|timeout expired while connecting|connect timeout|server closed the connection unexpectedly|password authentication failed|access denied for user|connection is insecure|no pg_hba\.conf entry/i;
+
+/** True when an error means the database itself is unreachable or rejected the login, so retrying or asking the model will not help. */
+export function isConnectionFailure(message: string | undefined): boolean {
+  return message !== undefined && CONNECTION_FAILURE.test(message);
+}
+
+function cannotReach(reason: string): string {
+  return `Cannot reach the database: ${reason.replace(/\s+$/, '').replace(/\.*$/, '')}.`;
 }
 
 const DEFAULT_MAX_QUERY_ATTEMPTS = 3;
@@ -173,6 +187,16 @@ export class Agent {
 
     const relationshipResult = await this.discoverRelationships();
 
+    if (!relationshipResult.success && isConnectionFailure(relationshipResult.error)) {
+      return {
+        text: cannotReach(relationshipResult.error ?? 'unknown error'),
+        steps: 0,
+        toolCalls: 0,
+        incomplete: true,
+        ...this.planStats(runtime),
+      };
+    }
+
     runtime.relationshipsInspected = relationshipResult.success;
     if (relationshipResult.success && Array.isArray(relationshipResult.data)) {
       runtime.relationships = relationshipResult.data as RelationshipInfo[];
@@ -233,6 +257,17 @@ export class Agent {
     });
 
     const steps = result.steps ?? 1;
+
+    if (runtime.connectionError) {
+      return {
+        text: cannotReach(runtime.connectionError),
+        steps,
+        toolCalls: result.toolCalls ?? 0,
+        raw: result.raw,
+        incomplete: true,
+        ...this.planStats(runtime),
+      };
+    }
 
     if (!result.text.trim()) {
       return {
@@ -542,6 +577,10 @@ export class Agent {
               }
             }
 
+            if (!result.success && isConnectionFailure(result.error)) {
+              runtime.connectionError = result.error;
+            }
+
             observer.onToolEvent({
               type: 'tool-end',
               name: registeredTool.name,
@@ -559,6 +598,7 @@ export class Agent {
           } catch (error) {
             const message =
               error instanceof Error ? error.message : String(error);
+            if (isConnectionFailure(message)) runtime.connectionError = message;
             observer.onToolEvent({
               type: "tool-end",
               name: registeredTool.name,
