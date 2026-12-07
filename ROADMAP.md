@@ -23,7 +23,7 @@ Released: 0.2.0. This is a list of planned work, not a promise: scope and order 
 - [ ] `dbask doctor`: check the database account against the policy
 - [ ] MCP setup guides for more clients
 - [ ] PostgreSQL accuracy results
-- [ ] README for `examples/nextjs`
+- [x] README for `examples/nextjs`
 - [ ] Buy the `dbask.dev` domain and move the docs to it
 
 ## Later (0.3 and beyond)
