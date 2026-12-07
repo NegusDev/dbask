@@ -25,6 +25,7 @@ Only the key for the selected provider is needed. See [AI providers](/guide/prov
 
 | Variable | Purpose | Default |
 |---|---|---|
+| `DATABASE_URL` | One connection URL, as given by hosted databases: `postgres://user:password@host:5432/dbname?sslmode=require`. It fills in the `DB_*` settings below; a `DB_*` variable that is set explicitly wins over the URL. See [Hosted databases](/guide/databases#hosted-databases-neon-supabase-and-others). | unset |
 | `DB_DRIVER` | `mysql` (also MariaDB) or `postgres`. | `mysql` |
 | `DB_HOST` | Hostname or IP. | `127.0.0.1` |
 | `DB_PORT` | Port. Empty means the driver default. | `3306` for mysql, `5432` for postgres |
@@ -41,7 +42,7 @@ See [Databases](/guide/databases).
 |---|---|---|
 | `SQL_MAX_ROWS` | Maximum rows returned per query. | `500` |
 | `SQL_QUERY_TIMEOUT_MS` | Per-query timeout in milliseconds. The query is cancelled on the server. | `10000` |
-| `SQL_MAX_RESULT_BYTES` | Maximum result payload size in bytes. | `1048576` |
+| `SQL_MAX_RESULT_BYTES` | Maximum result payload size in bytes. Reading stops when either this or `SQL_MAX_ROWS` is reached, so together they are the memory ceiling for one query. | `1048576` |
 | `AGENT_MAX_STEPS` | Maximum agent loop steps (1 to 20). | `8` |
 | `AGENT_QUERY_PLAN` | `on` requires a schema-checked [query plan](/guide/query-plan) before SQL runs; `off` skips it. | `off` |
 | `SCHEMA_CACHE_TTL_MS` | Schema cache lifetime in milliseconds. | `300000` (5 minutes) |
