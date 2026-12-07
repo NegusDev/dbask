@@ -13,17 +13,17 @@ Released: 0.2.0. This is a list of planned work, not a promise: scope and order 
 
 ## Next (0.2.x)
 
-- [ ] Hide tables and columns from the model, and block them in SQL
-- [ ] `dbask grants`: print database `GRANT` statements that match the policy
-- [ ] `DATABASE_URL` support and a hosted-databases guide (Neon, Supabase)
-- [ ] Bound MySQL result size while reading
+- [x] Hide tables and columns from the model, and block them in SQL
+- [x] `dbask grants`: print database `GRANT` statements that match the policy
+- [x] `DATABASE_URL` support and a hosted-databases guide (Neon, Supabase)
+- [x] Bound MySQL result size while reading
 - [ ] Audit log of questions, SQL and rejected queries
 - [ ] Mask column values
 - [ ] Policy as an SDK option, per session
 - [ ] `dbask doctor`: check the database account against the policy
 - [ ] MCP setup guides for more clients
 - [ ] PostgreSQL accuracy results
-- [ ] README for `examples/nextjs`
+- [x] README for `examples/nextjs`
 - [ ] Buy the `dbask.dev` domain and move the docs to it
 
 ## Later (0.3 and beyond)
