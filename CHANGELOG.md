@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- **MySQL and MariaDB results are now read as a stream and cut off at the row or byte limit**, instead of being loaded in full first. A query with no `LIMIT` over a huge table no longer costs memory or time proportional to the table: the adapter stops at `SQL_MAX_ROWS` or `SQL_MAX_RESULT_BYTES`, flags the result as truncated, cancels the statement on the server and replaces the connection. On a local MariaDB with a 500,000-row table (200 bytes per row), `SELECT * FROM table` with the default limits went from about 490 ms and 176 MB of extra memory to about 16 ms and 17 MB, and a query with an unindexed `ORDER BY` from about 3,000 ms and 131 MB to about 1,600 ms and 4 MB. Small results are unchanged. Row and byte limits behave as before, including values you raise.
+
 ### Added
 - **`DATABASE_URL`** for hosted databases (Neon, Supabase and others). It is read into the `DB_*` settings: driver from the scheme, host, port, user, password (percent-decoded), database name, and TLS from `sslmode`, `ssl-mode` or `ssl=true`. A `DB_*` variable set explicitly wins over the URL, `allow` and `prefer` are refused so a connection cannot quietly fall back to plain text, and errors never include the URL. New hosted-databases section in the Databases guide.
 - **Connection errors that are really a TLS setting now say so.** "connection is insecure (try using sslmode=require)" and similar errors get a hint to set `DB_SSL=require`, so the message the model relays names a setting dbask actually reads.

@@ -42,7 +42,7 @@ See [Databases](/guide/databases).
 |---|---|---|
 | `SQL_MAX_ROWS` | Maximum rows returned per query. | `500` |
 | `SQL_QUERY_TIMEOUT_MS` | Per-query timeout in milliseconds. The query is cancelled on the server. | `10000` |
-| `SQL_MAX_RESULT_BYTES` | Maximum result payload size in bytes. | `1048576` |
+| `SQL_MAX_RESULT_BYTES` | Maximum result payload size in bytes. Reading stops when either this or `SQL_MAX_ROWS` is reached, so together they are the memory ceiling for one query. | `1048576` |
 | `AGENT_MAX_STEPS` | Maximum agent loop steps (1 to 20). | `8` |
 | `AGENT_QUERY_PLAN` | `on` requires a schema-checked [query plan](/guide/query-plan) before SQL runs; `off` skips it. | `off` |
 | `SCHEMA_CACHE_TTL_MS` | Schema cache lifetime in milliseconds. | `300000` (5 minutes) |
