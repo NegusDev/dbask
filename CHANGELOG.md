@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+This release lets you hide tables and columns from the model, connect with a single `DATABASE_URL`, and keeps large MySQL results from costing memory. It also adds `dbask grants` and an Advanced section in the docs.
+
 ### Changed
 - **MySQL and MariaDB results are now read as a stream and cut off at the row or byte limit**, instead of being loaded in full first. A query with no `LIMIT` over a huge table no longer costs memory or time proportional to the table: the adapter stops at `SQL_MAX_ROWS` or `SQL_MAX_RESULT_BYTES`, flags the result as truncated, cancels the statement on the server and replaces the connection. On a local MariaDB with a 500,000-row table (200 bytes per row), `SELECT * FROM table` with the default limits went from about 490 ms and 176 MB of extra memory to about 16 ms and 17 MB, and a query with an unindexed `ORDER BY` from about 3,000 ms and 131 MB to about 1,600 ms and 4 MB. Small results are unchanged. Row and byte limits behave as before, including values you raise.
 
@@ -97,7 +101,8 @@ This release adds an MCP server, a documentation site, server-side read-only ses
 
 For earlier releases, see the [commit history](https://github.com/NegusDev/dbask/commits/dev) and the npm release list.
 
-[Unreleased]: https://github.com/NegusDev/dbask/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/NegusDev/dbask/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/NegusDev/dbask/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/NegusDev/dbask/compare/v0.1.9...v0.2.0
 [0.1.9]: https://github.com/NegusDev/dbask/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/NegusDev/dbask/compare/v0.1.7...v0.1.8
