@@ -1,4 +1,5 @@
 import type { DatabaseAdapter, DatabaseSslMode } from '../core/types/index.js';
+import { withConnectionHints } from './connection-hints.js';
 import { MySqlAdapter } from './mysql/adapter.js';
 import { PostgresAdapter } from './postgres/adapter.js';
 
@@ -32,9 +33,9 @@ export function createDatabaseAdapter(config: DatabaseConnectionConfig): Databas
 
   switch (config.driver) {
     case 'mysql':
-      return new MySqlAdapter(connection);
+      return withConnectionHints(new MySqlAdapter(connection), config.ssl);
     case 'postgres':
-      return new PostgresAdapter(connection);
+      return withConnectionHints(new PostgresAdapter(connection), config.ssl);
     default:
       throw new Error(
         `Database driver "${config.driver}" is not implemented yet. Supported: ${SUPPORTED_DRIVERS.join(', ')}.`,

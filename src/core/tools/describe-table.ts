@@ -1,3 +1,4 @@
+import { hiddenTableMessage } from '../../safety/access-policy.js';
 import type { SqlToolResult, ToolContext } from '../types/index.js';
 
 export interface DescribeTableInput {
@@ -17,6 +18,8 @@ export async function describeTable(
     };
   }
 
+  if (context.accessPolicy?.isTableHidden(table)) return tableHidden(table);
+
   try {
     const schema = context.schemaCache
       ? await context.schemaCache.describeTable(context.database, table)
@@ -24,7 +27,7 @@ export async function describeTable(
 
     return {
       success: true,
-      data: schema,
+      data: context.accessPolicy ? context.accessPolicy.filterSchema(schema) : schema,
     };
   } catch (error) {
     return {
@@ -32,4 +35,9 @@ export async function describeTable(
       error: error instanceof Error ? error.message : `Failed to describe table "${table}".`,
     };
   }
+}
+
+/** Says plainly that the table is hidden, so the model can tell the user instead of guessing. */
+export function tableHidden(table: string): SqlToolResult {
+  return { success: false, error: hiddenTableMessage(table) };
 }

@@ -8,7 +8,7 @@ export async function listTables(context: ToolContext): Promise<SqlToolResult> {
 
     return {
       success: true,
-      data: tables,
+      data: context.accessPolicy ? context.accessPolicy.filterTables(tables) : tables,
     };
   } catch (error) {
     return {

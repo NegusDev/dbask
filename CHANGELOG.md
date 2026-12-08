@@ -4,7 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+This release lets you hide tables and columns from the model, connect with a single `DATABASE_URL`, and keeps large MySQL results from costing memory. It also adds `dbask grants` and an Advanced section in the docs.
+
+### Changed
+- **MySQL and MariaDB results are now read as a stream and cut off at the row or byte limit**, instead of being loaded in full first. A query with no `LIMIT` over a huge table no longer costs memory or time proportional to the table: the adapter stops at `SQL_MAX_ROWS` or `SQL_MAX_RESULT_BYTES`, flags the result as truncated, cancels the statement on the server and replaces the connection. On a local MariaDB with a 500,000-row table (200 bytes per row), `SELECT * FROM table` with the default limits went from about 490 ms and 176 MB of extra memory to about 16 ms and 17 MB, and a query with an unindexed `ORDER BY` from about 3,000 ms and 131 MB to about 1,600 ms and 4 MB. Small results are unchanged. Row and byte limits behave as before, including values you raise.
+
 ### Added
+- **`dbask grants`** prints the SQL for a read-only database account that matches your access policy: `CREATE USER` (MySQL, MariaDB) or `CREATE ROLE` (PostgreSQL), then `GRANT SELECT` per table, or per column where some are hidden. It reads only the schema, never runs the SQL, and leaves the password as a placeholder. `--user` and `--host` set the account. Checked against MariaDB 10.11 and PostgreSQL 16: the new account can read the visible columns and is refused the hidden ones. It needs no AI provider settings.
+- **`DATABASE_URL`** for hosted databases (Neon, Supabase and others). It is read into the `DB_*` settings: driver from the scheme, host, port, user, password (percent-decoded), database name, and TLS from `sslmode`, `ssl-mode` or `ssl=true`. A `DB_*` variable set explicitly wins over the URL, `allow` and `prefer` are refused so a connection cannot quietly fall back to plain text, and errors never include the URL. New hosted-databases section in the Databases guide.
+- **Connection errors that are really a TLS setting now say so.** "connection is insecure (try using sslmode=require)" and similar errors get a hint to set `DB_SSL=require`, so the message the model relays names a setting dbask actually reads.
+- **Unreachable databases are reported as such.** If the database cannot be reached or rejects the login (ECONNREFUSED, ENETUNREACH, ETIMEDOUT, ENOTFOUND, password or access denied), dbask now stops and answers "Cannot reach the database: <reason>" itself, instead of letting the model reply with its out-of-scope refusal. An unreachable IPv6 address gets a hint to use an IPv4-capable address; for Supabase, the Session pooler. The Supabase guidance in the Databases guide is corrected (the direct host is IPv6-only).
+- **Access policy: hide tables and columns from the model.** Set `DBASK_POLICY_FILE` (a JSON file with `deny` and `allow` lists), `DBASK_DENY` or `DBASK_ALLOW`. Rules are `table` or `table.column`, `*` matches any characters, and deny wins over allow. Hidden tables and columns disappear from `list_tables`, `describe_table(s)`, `get_relationships` and the agent's schema overview, and `execute_query` and `explain_query` refuse queries that name them. Every refusal says it comes from the access policy and tells the model to report the data as restricted, instead of a generic or "not found" error. The check has no SQL parser, so it is conservative: it also refuses `SELECT *` and `NATURAL JOIN` on tables with hidden columns, `SHOW` and `DESCRIBE`, system catalogs, and (on PostgreSQL) whole-row references, and it can refuse a safe query that merely shares a name with a hidden column. It applies to the CLI, the SDK and `dbask mcp`; a policy that cannot be read stops dbask instead of running without one. `dbask validate` shows what is visible and warns about rules that match nothing. This is defense in depth: for sensitive data, also use database grants (see the Access policy guide). SDK: `AccessPolicy`, `AccessPolicyConfig` and `loadAccessPolicy` (experimental) and `ToolContext.accessPolicy` (experimental).
 - An animated architecture diagram (`docs/public/dbask-architecture.gif`) in the README and on the docs home page: the CLI, SDK and MCP server as three interfaces to one engine, with the request and the response shown as separate flows. Its source and render script are in `scripts/architecture-diagram/`.
 
 ## [0.2.0] - 2026-11-27
@@ -89,7 +101,8 @@ This release adds an MCP server, a documentation site, server-side read-only ses
 
 For earlier releases, see the [commit history](https://github.com/NegusDev/dbask/commits/dev) and the npm release list.
 
-[Unreleased]: https://github.com/NegusDev/dbask/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/NegusDev/dbask/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/NegusDev/dbask/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/NegusDev/dbask/compare/v0.1.9...v0.2.0
 [0.1.9]: https://github.com/NegusDev/dbask/compare/v0.1.8...v0.1.9
 [0.1.8]: https://github.com/NegusDev/dbask/compare/v0.1.7...v0.1.8

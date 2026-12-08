@@ -2,6 +2,7 @@
 import 'dotenv/config';
 import { z } from 'zod';
 import type { DatabaseSslMode, SqlSafetyPolicy } from '../core/types/index.js';
+import { expandDatabaseUrl } from './database-url.js';
 
 const providerSchema = z.enum([
   'openrouter',
@@ -127,11 +128,11 @@ function buildDatabaseSettings(parsed: z.infer<typeof databaseEnvSchema>): Datab
  * connecting application supplies the model.
  */
 export function loadDatabaseConfig(env: NodeJS.ProcessEnv = process.env): DatabaseSettings {
-  return buildDatabaseSettings(databaseEnvSchema.parse(env));
+  return buildDatabaseSettings(databaseEnvSchema.parse(expandDatabaseUrl(env)));
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const parsed = envSchema.parse(env);
+  const parsed = envSchema.parse(expandDatabaseUrl(env));
 
   const apiKeys: Record<AiProviderName, string | undefined> = {
     openrouter: parsed.OPENROUTER_API_KEY,

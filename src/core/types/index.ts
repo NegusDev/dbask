@@ -115,6 +115,8 @@ export interface ToolContext {
   safety: SqlSafetyPolicy;
   /** @experimental Follows `SchemaCache`. */
   schemaCache?: import('../../schema/cache.js').SchemaCache;
+  /** @experimental Hides tables and columns from the model. Omit to hide nothing. */
+  accessPolicy?: import('../../safety/access-policy.js').AccessPolicy;
 }
 
 export interface DatabaseContext {

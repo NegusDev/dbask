@@ -34,6 +34,20 @@ try {
 
 The SDK accepts any `DatabaseAdapter` implementation. Custom adapters must preserve the safety expectations: read-only intent, row, byte and timeout limits, and bounded SQL attempts per question.
 
+## Hide tables and columns
+
+Pass an [access policy](/guide/access-policy) in the same context. `loadAccessPolicy()` reads `DBASK_POLICY_FILE`, `DBASK_DENY` and `DBASK_ALLOW`; `AccessPolicy.compile()` builds one from an object. Both are experimental.
+
+```ts
+import { AccessPolicy } from "@negusdev/dbask";
+
+const accessPolicy = AccessPolicy.compile({
+  deny: ["users.email", "audit_*"],
+});
+
+const agent = new Agent(provider, { database, safety: config.safety, accessPolicy });
+```
+
 ## SDK stability
 
 Everything exported from `@negusdev/dbask` is in one of two tiers. Experimental items are marked `@experimental` in their documentation, so editors show it.
@@ -41,8 +55,8 @@ Everything exported from `@negusdev/dbask` is in one of two tiers. Experimental 
 | Tier | Exports |
 |---|---|
 | **Stable** | `Agent`, `createAiProvider`, `createDatabaseAdapter`, `loadConfig`, `MySqlAdapter`, `PostgresAdapter`; types `AgentOptions`, `AgentResult`, `AiProviderName`, `AppConfig`, `ColumnInfo`, `DatabaseAdapter`, `DatabaseConnectionConfig`, `DatabaseContext`, `MySqlAdapterConfig`, `PostgresAdapterConfig`, `QueryExecutionOptions`, `QueryPlan`, `QueryResult`, `RelationshipInfo`, `ResponseMode`, `SqlDialect`, `SqlSafetyPolicy`, `TableInfo`, `TableSchema`, `ToolContext` |
-| **Experimental** | `SchemaCache`, `SdkAiProvider`, `AgentObserver`, `AgentToolEvent`, `AiProvider`, `ModelProvider`, `ModelRequest`, `ModelResponse`, `PlanStats`, `SqlToolResult`, `StructuredQueryPlan` |
-| **Experimental members of stable types** | `AgentOptions.requirePlan`, `AgentOptions.observer`, `AgentResult.plan`, `AgentResult.raw`, `TableInfo.kind`, `ToolContext.schemaCache` |
+| **Experimental** | `AccessPolicy`, `AccessPolicyConfig`, `loadAccessPolicy`, `SchemaCache`, `SdkAiProvider`, `AgentObserver`, `AgentToolEvent`, `AiProvider`, `ModelProvider`, `ModelRequest`, `ModelResponse`, `PlanStats`, `SqlToolResult`, `StructuredQueryPlan` |
+| **Experimental members of stable types** | `AgentOptions.requirePlan`, `AgentOptions.observer`, `AgentResult.plan`, `AgentResult.raw`, `TableInfo.kind`, `ToolContext.schemaCache`, `ToolContext.accessPolicy` |
 
 What the tiers promise while the version is 0.x:
 

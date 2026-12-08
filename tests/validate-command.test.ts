@@ -8,6 +8,7 @@ import {
 } from '../src/commands/validate.js';
 import type { DatabaseAdapter } from '../src/core/types/index.js';
 import type { AiProvider } from '../src/ai/provider.js';
+import { AccessPolicy } from '../src/safety/access-policy.js';
 
 const baseEnv = {
   AI_PROVIDER: 'openrouter',
@@ -57,6 +58,7 @@ function deps(overrides: Partial<ValidateDependencies> = {}): ValidateDependenci
     createProvider: () => fakeProvider(),
     loadContext: async () => ({}),
     findLegacyContext: async () => undefined,
+    loadAccessPolicy: () => AccessPolicy.none,
     ...overrides,
   };
 }
@@ -333,5 +335,66 @@ describe('parseValidateArgs', () => {
 
   it('rejects unknown options', () => {
     expect(() => parseValidateArgs(['--wat'])).toThrow('Unknown option');
+  });
+});
+
+describe('access policy check', () => {
+  const schemaOf = (name: string, columns: string[]) => ({
+    table: { name },
+    columns: columns.map((column) => ({ name: column, dataType: 'text', nullable: true, isPrimaryKey: false, isAutoIncrement: false })),
+  });
+
+  const database = () =>
+    fakeDatabase({
+      listTables: async () => [{ name: 'users' }, { name: 'audit_log' }],
+      describeTable: async (name: string) =>
+        name === 'users' ? schemaOf('users', ['id', 'email']) : schemaOf('audit_log', ['id']),
+    });
+
+  const find = (results: Awaited<ReturnType<typeof runValidationChecks>>) =>
+    results.find((result) => result.name === 'Access policy');
+
+  it('adds no line when there is no policy', async () => {
+    const results = await runValidationChecks(options, deps({ createDatabase: database }));
+    expect(find(results)).toBeUndefined();
+  });
+
+  it('shows what is visible and hidden', async () => {
+    const results = await runValidationChecks(
+      options,
+      deps({
+        createDatabase: database,
+        loadAccessPolicy: () => AccessPolicy.compile({ deny: ['audit_log', 'users.email'] }),
+      }),
+    );
+
+    expect(find(results)?.status).toBe('pass');
+    expect(find(results)?.detail).toContain('Visible tables (1): users');
+    expect(find(results)?.detail).toContain('Hidden tables (1): audit_log');
+    expect(find(results)?.detail).toContain('Hidden columns (1): users.email');
+  });
+
+  it('warns about rules that match nothing', async () => {
+    const results = await runValidationChecks(
+      options,
+      deps({ createDatabase: database, loadAccessPolicy: () => AccessPolicy.compile({ deny: ['users.emial'] }) }),
+    );
+
+    expect(find(results)?.status).toBe('warn');
+    expect(find(results)?.detail).toContain('users.emial');
+  });
+
+  it('fails when the policy cannot be loaded', async () => {
+    const results = await runValidationChecks(
+      options,
+      deps({
+        createDatabase: database,
+        loadAccessPolicy: () => {
+          throw new Error('Cannot read DBASK_POLICY_FILE (x)');
+        },
+      }),
+    );
+
+    expect(find(results)?.status).toBe('fail');
   });
 });

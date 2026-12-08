@@ -25,6 +25,7 @@ Only the key for the selected provider is needed. See [AI providers](/guide/prov
 
 | Variable | Purpose | Default |
 |---|---|---|
+| `DATABASE_URL` | One connection URL, as given by hosted databases: `postgres://user:password@host:5432/dbname?sslmode=require`. It fills in the `DB_*` settings below; a `DB_*` variable that is set explicitly wins over the URL. See [Hosted databases](/guide/databases#hosted-databases-neon-supabase-and-others). | unset |
 | `DB_DRIVER` | `mysql` (also MariaDB) or `postgres`. | `mysql` |
 | `DB_HOST` | Hostname or IP. | `127.0.0.1` |
 | `DB_PORT` | Port. Empty means the driver default. | `3306` for mysql, `5432` for postgres |
@@ -41,12 +42,22 @@ See [Databases](/guide/databases).
 |---|---|---|
 | `SQL_MAX_ROWS` | Maximum rows returned per query. | `500` |
 | `SQL_QUERY_TIMEOUT_MS` | Per-query timeout in milliseconds. The query is cancelled on the server. | `10000` |
-| `SQL_MAX_RESULT_BYTES` | Maximum result payload size in bytes. | `1048576` |
+| `SQL_MAX_RESULT_BYTES` | Maximum result payload size in bytes. Reading stops when either this or `SQL_MAX_ROWS` is reached, so together they are the memory ceiling for one query. | `1048576` |
 | `AGENT_MAX_STEPS` | Maximum agent loop steps (1 to 20). | `8` |
 | `AGENT_QUERY_PLAN` | `on` requires a schema-checked [query plan](/guide/query-plan) before SQL runs; `off` skips it. | `off` |
 | `SCHEMA_CACHE_TTL_MS` | Schema cache lifetime in milliseconds. | `300000` (5 minutes) |
 
 Start from the `.env.example` values and tune against your own database. Higher limits increase both resource use and the amount of data exposed to the model.
+
+## Access policy
+
+Hide tables and columns from the model. See [Access policy](/guide/access-policy) for the rule syntax and what is and is not covered.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `DBASK_POLICY_FILE` | Absolute path to a JSON file with `deny` and `allow` lists of `table` or `table.column` rules. dbask refuses to start if the file cannot be read or is invalid. | unset |
+| `DBASK_DENY` | Comma-separated rules to hide, for example `users.email,audit_*`. Added to the file's `deny` list. | unset |
+| `DBASK_ALLOW` | Comma-separated rules. When set, only these tables and columns are visible. Deny always wins. Combined with the file's `allow` list, only what both allow is visible. | unset |
 
 ## MCP server
 
@@ -54,7 +65,7 @@ Start from the `.env.example` values and tune against your own database. Higher 
 |---|---|---|
 | `DBASK_MCP_CONTEXT` | `on` offers `dbask.md` to the connected MCP client as the `get_business_context` tool. It is sent to whichever AI app connects, so it is off by default. | `off` |
 
-`dbask mcp` reads only the [database](#database) and [limits](#limits) settings (`SQL_*` and `SCHEMA_CACHE_TTL_MS`), and needs no AI provider. See [MCP server](/guide/mcp).
+`dbask mcp` reads only the [database](#database), [limits](#limits) and [access policy](#access-policy) settings, and needs no AI provider. See [MCP server](/guide/mcp).
 
 ## Terminal and diagnostics
 

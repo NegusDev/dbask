@@ -41,6 +41,9 @@ const STABLE = [
 ];
 
 const EXPERIMENTAL = [
+  'AccessPolicy',
+  'AccessPolicyConfig',
+  'loadAccessPolicy',
   'SchemaCache',
   'SdkAiProvider',
   'AgentObserver',
@@ -62,9 +65,12 @@ const EXPERIMENTAL_MEMBERS: Array<[string, string]> = [
   ['src/core/agent/agent.ts', 'plan'],
   ['src/core/types/index.ts', 'kind'],
   ['src/core/types/index.ts', 'schemaCache'],
+  ['src/core/types/index.ts', 'accessPolicy'],
 ];
 
 const RUNTIME_EXPORTS = [
+  'AccessPolicy',
+  'loadAccessPolicy',
   'Agent',
   'createAiProvider',
   'createDatabaseAdapter',

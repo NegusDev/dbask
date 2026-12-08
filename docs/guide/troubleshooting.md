@@ -6,8 +6,14 @@
 - Confirm the database accepts connections from the machine running dbask.
 - Confirm the account can inspect tables and read the required data.
 - Check firewall rules and database allowlists.
-- Hosted PostgreSQL (Neon, Supabase, RDS and similar) usually requires TLS: set `DB_SSL=require`. Poolers such as pgbouncer in transaction mode work, because each query is a self-contained transaction.
+- Hosted databases (Neon, Supabase, RDS and similar) require TLS. dbask does not read `sslmode` from anywhere except `DATABASE_URL`: set `DB_SSL=require`, or use `DATABASE_URL=...?sslmode=require`. An error such as "connection is insecure" means TLS is off. See [Hosted databases](/guide/databases#hosted-databases-neon-supabase-and-others).
+- Poolers such as pgbouncer in transaction mode should work, because each query is a self-contained transaction, but they have not been tested. If you see timeout or transaction errors, try the direct (non-pooled) host.
+- A `verify-full` failure such as "self-signed certificate" means the server's CA is not trusted: set `NODE_EXTRA_CA_CERTS` to the CA file, or use `DB_SSL=require`.
 - PostgreSQL tables outside `public` appear as `schema.table` in `list_tables`; the agent is told to use names exactly as listed.
+
+### `ENETUNREACH` to an address like `2406:da1a:...`
+
+The host resolved to an IPv6 address your network cannot reach. Supabase's direct host (`db.<ref>.supabase.co`) is IPv6-only unless the IPv4 add-on is enabled. Use the **Session pooler** connection string instead (host `aws-<n>-<region>.pooler.supabase.com`, user `postgres.<project-ref>`). dbask stops and reports "Cannot reach the database" with this error rather than asking the model.
 
 ## Provider authentication or model errors
 

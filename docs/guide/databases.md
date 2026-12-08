@@ -9,6 +9,33 @@
 
 Set `DB_DRIVER` to `mysql` (MariaDB uses the same driver) or `postgres`. Connection settings are in [Configuration](/guide/configuration#database).
 
+## Hosted databases (Neon, Supabase and others)
+
+Hosted databases give you one connection URL. Paste it into `DATABASE_URL`:
+
+```bash
+DATABASE_URL=postgresql://app_user:password@ep-cool-123.us-east-2.aws.neon.tech/neondb?sslmode=require
+```
+
+dbask reads the driver, host, port, user, password and database name from it, and `sslmode` for TLS. In an MCP client, put it in the server's `env` block like any other setting:
+
+```json
+"env": {
+  "DATABASE_URL": "postgresql://app_user:password@ep-cool-123.us-east-2.aws.neon.tech/neondb?sslmode=require"
+}
+```
+
+- **Schemes:** `postgres://`, `postgresql://`, `mysql://` and `mariadb://`.
+- **TLS:** `sslmode` (or `ssl-mode`, or `ssl=true`) maps to `DB_SSL`. `disable`, `require` and `verify-full` are supported, and `verify-ca` is treated as `verify-full`. `allow` and `prefer` are refused, because they can quietly fall back to an unencrypted connection. Without any of these, TLS is off, which hosted databases refuse.
+- **Special characters:** a user or password containing `@`, `/`, `#`, `:` or `%` must be percent-encoded (`@` becomes `%40`).
+- **Other parameters** such as `channel_binding` or `application_name` are ignored.
+- **Explicit settings win.** If you also set `DB_HOST`, `DB_SSL` or another `DB_*` variable, that value replaces the one in the URL. `DB_DRIVER` must match the URL's scheme.
+- **Use a read-only role.** Create one in the provider's console, and do not use the owner role. See below.
+
+The URL contains the password, so treat it like one: do not commit it, and keep it out of shared configuration files.
+
+For **Neon**, copy the connection string from the dashboard. Both the direct host and the pooled host (`-pooler`) work with dbask. For **Supabase**, use the **Session pooler** string (*Connect* → *Session pooler*): host `aws-<n>-<region>.pooler.supabase.com`, port `5432`, user `postgres.<project-ref>`, and `?sslmode=require`. Do not use the *Direct connection* host (`db.<ref>.supabase.co`): it is IPv6-only unless you buy the IPv4 add-on, so it fails with `ENETUNREACH` on most home and office networks. Transaction mode (port `6543`) has not been tested with dbask. Connect with a read-only role.
+
 ## Use a read-only account
 
 Create a dedicated user with only the privileges dbask needs: `SELECT` on the tables it may see. Do not give it access to unrelated databases, sensitive tables or columns.

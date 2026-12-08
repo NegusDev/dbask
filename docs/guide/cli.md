@@ -15,6 +15,7 @@ dbask --mode debug "How much revenue last month?"         # answer + tool traces
 | `dbask "question"` | Answer a question. |
 | `dbask init [--force]` | Setup wizard that writes `.env`. |
 | `dbask validate [--skip-provider]` | Check configuration, database and (optionally) the AI provider. |
+| `dbask grants [--user NAME] [--host HOST]` | Print the SQL for a read-only database account that matches your [access policy](/advanced/grants). Optional, for production data. Never runs it. |
 | `dbask mcp` | Serve the database tools to an MCP client. See [MCP server](/guide/mcp). |
 | `dbask --version`, `dbask --help` | Version and usage. |
 
