@@ -19,6 +19,7 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/quickstart' },
       { text: 'MCP', link: '/guide/mcp' },
       { text: 'Safety', link: '/guide/safety' },
+      { text: 'Advanced', link: '/advanced/' },
       { text: 'How it works', link: '/how-it-works/' },
       { text: 'npm', link: 'https://www.npmjs.com/package/@negusdev/dbask' },
     ],
@@ -48,6 +49,13 @@ export default defineConfig({
           { text: 'Access policy', link: '/guide/access-policy' },
           { text: 'Query plan', link: '/guide/query-plan' },
           { text: 'Evals and benchmarks', link: '/guide/evals' },
+        ],
+      },
+      {
+        text: 'Advanced',
+        items: [
+          { text: 'Overview', link: '/advanced/' },
+          { text: 'Restricted account (grants)', link: '/advanced/grants' },
         ],
       },
       {

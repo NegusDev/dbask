@@ -12,7 +12,7 @@ There are three layers, and they are meant to be used together.
 
 1. **Hide from the model.** The tools filter what they return. `list_tables` leaves out hidden tables, `describe_table(s)` leaves out hidden columns, and `get_relationships` leaves out links that touch hidden names. The agent's own schema overview is filtered the same way. Because the model never sees a hidden name, it normally never writes it.
 2. **Check every query.** If the model names a hidden table or column anyway, `execute_query` and `explain_query` refuse before the database sees the query, with an error that says the access policy hid it.
-3. **The database enforces it.** The reliable boundary is a database account that cannot read those columns. `dbask grants` generates the `GRANT` statements from the same policy, so the two layers cannot drift apart. See the [guide](/guide/access-policy#make-the-database-enforce-it).
+3. **The database enforces it.** The reliable boundary is a database account that cannot read those columns. `dbask grants` generates the `GRANT` statements from the same policy, so the two layers cannot drift apart. See [Restricted database account](/advanced/grants).
 
 Layers 1 and 2 are ours. Layer 3 is the database's, and it is the only one that does not depend on dbask reading SQL correctly.
 
