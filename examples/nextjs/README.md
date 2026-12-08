@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# dbask in a Next.js app
 
-## Getting Started
+A small example of using the [dbask](https://github.com/NegusDev/dbask) SDK from a Next.js App Router project: a page with a question box, and an API route that turns the question into a read-only database lookup and returns a plain-language answer.
 
-First, run the development server:
+It shows the whole SDK path in one file, so you can copy it into your own app.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+browser  ──POST {question}──▶  app/api/dbask/route.ts  ──▶  dbask Agent  ──▶  your database
+   ▲                                                              │
+   └──────────────── { answer } ◀─────── AI provider ◀────────────┘
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| File | What it does |
+|---|---|
+| `app/dbask/page.tsx` | The page at `/dbask`: a question box, example questions, and the answer. |
+| `app/api/dbask/route.ts` | `POST /api/dbask`. Validates the question, runs the dbask `Agent`, returns `{ answer }`. |
+| `app/page.tsx` | The default create-next-app home page. Ignore it. |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run it
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+You need Node 22 or newer, a database dbask supports (MySQL, MariaDB or PostgreSQL), and an API key for one AI provider.
 
-## Learn More
+```bash
+pnpm install
+cp ../../.env.example .env.local      # then edit it
+pnpm dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open <http://localhost:3000/dbask> and ask something about your data.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Next.js loads `.env.local` into the server's environment, and dbask reads its settings from there. At minimum:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+# AI provider
+AI_PROVIDER=openrouter
+AI_MODEL=<a model id your provider accepts>
+OPENROUTER_API_KEY=<key>
 
-## Deploy on Vercel
+# Database: either one connection URL...
+DATABASE_URL=postgresql://dbask_ro:password@host:5432/mydb?sslmode=require
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# ...or the individual settings
+# DB_DRIVER=mysql
+# DB_HOST=127.0.0.1
+# DB_NAME=mydb
+# DB_USER=dbask_ro
+# DB_PASSWORD=...
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Every setting is listed in the [configuration reference](https://negusdev.github.io/dbask/guide/configuration). Use a database account that can only read what the app should show; [`dbask grants`](https://negusdev.github.io/dbask/guide/access-policy#make-the-database-enforce-it) prints the SQL for one.
+
+## How the route works
+
+```ts
+const config = loadConfig();                        // reads DB_*, AI_*, SQL_* from the environment
+const database = createDatabaseAdapter(config.database);
+const provider = createAiProvider(config.ai);
+
+const agent = new Agent(
+  provider,
+  { database, safety: config.safety },              // read-only, row, byte and time limits
+  { maxSteps: config.agent.maxSteps, responseMode: "natural" },
+);
+
+const result = await agent.ask(question);           // result.text is the answer
+```
+
+`responseMode: "natural"` gives a business-friendly answer. Use `"technical"` to include the SQL that ran, or `"debug"` for tool diagnostics. See the [SDK guide](https://negusdev.github.io/dbask/guide/sdk).
+
+Every query goes through dbask's safety pipeline before it reaches the database: only read statements pass, the session is read-only, and results are cut off at the row and byte limits. See [How it works](https://negusdev.github.io/dbask/how-it-works/safety-pipeline).
+
+## Hide tables and columns
+
+To keep sensitive data away from the model (and from your AI provider), set a policy in `.env.local`:
+
+```bash
+DBASK_DENY=users.email,users.password_hash,payments
+```
+
+Then pass it to the agent. This example does not do that yet, so add `accessPolicy` to the context in `route.ts`:
+
+```ts
+import { Agent, loadAccessPolicy /* ... */ } from "@negusdev/dbask";
+
+const agent = new Agent(
+  provider,
+  { database, safety: config.safety, accessPolicy: loadAccessPolicy() },
+  { /* ... */ },
+);
+```
+
+This needs dbask 0.2 or newer. `loadAccessPolicy` and `accessPolicy` are marked experimental. See the [access policy guide](https://negusdev.github.io/dbask/guide/access-policy).
+
+## Before using this for real
+
+This is an example, not a finished feature. Know these limits first:
+
+- **No authentication.** Anyone who can reach `/api/dbask` can ask your database questions and spend your AI credits. Put your own auth in front of the route.
+- **A new connection pool per request.** The route creates a database adapter on every call and does not close it (the `close()` call is commented out). That is fine for trying it out, but under real traffic create one adapter at module level and reuse it.
+- **Server only.** The route runs on the Node.js runtime. Do not import `@negusdev/dbask` into client components, and do not expose your keys to the browser.
+- **Answers can be wrong.** dbask checks that SQL is safe, not that the model's answer is right. For anything that matters, show the SQL (`responseMode: "technical"`) so people can check it.
+
+## Troubleshooting
+
+- **The answer says `Cannot reach the database: ...`** (dbask 0.2.1 and newer). The database is unreachable or rejected the login. Common causes: wrong host or port, TLS required (`DB_SSL=require` or `?sslmode=require`), a wrong password, or Supabase's direct host, which is IPv6-only: use its Session pooler string. See [troubleshooting](https://negusdev.github.io/dbask/guide/troubleshooting).
+- **"Unable to process your database question."** The route hides errors from the browser. Look for `DBAsk error:` in the server log. Often a required setting is missing from `.env.local`. Restart `pnpm dev` after editing it.
+- **`next build` cannot fetch fonts.** The layout uses Google Fonts through `next/font`; build with network access, or switch to `next/font/local`.
