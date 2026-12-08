@@ -22,6 +22,7 @@ function printUsage(): void {
   dbask "your question" [--mode natural|technical|debug]
   dbask init [--force]
   dbask validate [--skip-provider]
+  dbask grants [--user NAME] [--host HOST]
   dbask mcp
   dbask --version
 
@@ -30,6 +31,11 @@ ${s.dim('dbask ask "your question" is the same as dbask "your question".')}
 ${s.cyan('mcp')} serves the read-only database tools to an MCP client (Claude Desktop, Cursor, ...)
 over stdio. It needs only the DB_* settings, no AI provider. Set DBASK_MCP_CONTEXT=on to also
 share dbask.md with the client.
+
+${s.cyan('grants')} prints the SQL that creates a read-only database account limited to what your
+access policy shows (CREATE USER/ROLE and GRANT SELECT, per column where needed). It only reads
+the schema and never runs the SQL; review it and run it as an administrator. --user names the
+account (default dbask_ro); --host is the MySQL host part (default %).
 
 ${s.cyan('validate')} checks your configuration, database connection, foreign keys, and sends
 one tiny request to the AI provider (use --skip-provider to avoid it). It never
@@ -57,6 +63,11 @@ async function main(): Promise<void> {
     case 'validate':
       await runValidate(command.args);
       return;
+    case 'grants': {
+      const { runGrants } = await import('./commands/grants.js');
+      await runGrants(command.args);
+      return;
+    }
     case 'mcp': {
       const { runMcp } = await import('./commands/mcp.js');
       await runMcp();

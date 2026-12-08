@@ -142,20 +142,40 @@ Whatever the model is allowed to see is sent to your AI provider. Hiding a colum
 
 ## Make the database enforce it
 
-A database account that cannot read the columns is a boundary the model cannot argue with. Grant column-level access to the same set of columns:
+A database account that cannot read the columns is a boundary the model cannot argue with. `dbask grants` writes the SQL for it from your policy:
+
+```bash
+dbask grants > dbask_ro.sql          # default account name: dbask_ro
+dbask grants --user reader --host '10.0.0.%'   # MySQL: restrict where it can connect from
+```
+
+It connects with your `DB_*` settings, reads the table and column names, applies the same policy, and prints `CREATE USER` (MySQL, MariaDB) or `CREATE ROLE` (PostgreSQL) followed by `GRANT SELECT` for each visible table, per column where some are hidden:
 
 ::: code-group
 
 ```sql [MySQL / MariaDB]
-GRANT SELECT (id, name) ON shop.users TO 'dbask_ro'@'%';
-GRANT SELECT ON shop.orders TO 'dbask_ro'@'%';
+CREATE USER 'dbask_ro'@'%' IDENTIFIED BY '<choose-a-password>';
+GRANT SELECT ON `shop`.`orders` TO 'dbask_ro'@'%';
+GRANT SELECT (`id`, `name`) ON `shop`.`users` TO 'dbask_ro'@'%';
 ```
 
 ```sql [PostgreSQL]
-GRANT SELECT (id, name) ON users TO dbask_ro;
-GRANT SELECT ON orders TO dbask_ro;
+CREATE ROLE "dbask_ro" LOGIN PASSWORD '<choose-a-password>';
+GRANT CONNECT ON DATABASE "shop" TO "dbask_ro";
+GRANT USAGE ON SCHEMA "public" TO "dbask_ro";
+GRANT SELECT ON "public"."orders" TO "dbask_ro";
+GRANT SELECT ("id", "name") ON "public"."users" TO "dbask_ro";
 ```
 
 :::
+
+Things to know:
+
+- **It never runs the SQL.** Read it, replace `<choose-a-password>`, and run it yourself as an administrator. dbask never sets or sees the new password.
+- **Run it with an account that can see the schema.** PostgreSQL only lists tables the connecting account can already read.
+- **New tables are not covered.** That is the safe default. Run `dbask grants` again after the schema changes; if the account already exists, use only the `GRANT` lines.
+- **Then point dbask at the new account** (`DB_USER` and `DB_PASSWORD`, or `DATABASE_URL`).
+- Without a policy it grants everything visible, and says so.
+- Views, row-level security, and column grants through roles are not modeled. Check the result with the new account.
 
 Use both: the grants as the boundary, and the policy so the model never sees names it cannot use. See [Databases](/guide/databases#use-a-read-only-account) for creating the account.

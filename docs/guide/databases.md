@@ -34,7 +34,7 @@ dbask reads the driver, host, port, user, password and database name from it, an
 
 The URL contains the password, so treat it like one: do not commit it, and keep it out of shared configuration files.
 
-For **Neon**, copy the connection string from the dashboard. Use the *direct* host (without `-pooler`) if you see timeout or transaction errors; the pooled host has not been tested with dbask. For **Supabase**, use the **Session pooler** string (*Connect* → *Session pooler*): host `aws-<n>-<region>.pooler.supabase.com`, port `5432`, user `postgres.<project-ref>`, and `?sslmode=require`. Do not use the *Direct connection* host (`db.<ref>.supabase.co`): it is IPv6-only unless you buy the IPv4 add-on, so it fails with `ENETUNREACH` on most home and office networks. Transaction mode (port `6543`) has not been tested with dbask. Connect with a read-only role.
+For **Neon**, copy the connection string from the dashboard. Both the direct host and the pooled host (`-pooler`) work with dbask. For **Supabase**, use the **Session pooler** string (*Connect* → *Session pooler*): host `aws-<n>-<region>.pooler.supabase.com`, port `5432`, user `postgres.<project-ref>`, and `?sslmode=require`. Do not use the *Direct connection* host (`db.<ref>.supabase.co`): it is IPv6-only unless you buy the IPv4 add-on, so it fails with `ENETUNREACH` on most home and office networks. Transaction mode (port `6543`) has not been tested with dbask. Connect with a read-only role.
 
 ## Use a read-only account
 

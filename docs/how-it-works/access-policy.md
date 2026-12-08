@@ -12,7 +12,7 @@ There are three layers, and they are meant to be used together.
 
 1. **Hide from the model.** The tools filter what they return. `list_tables` leaves out hidden tables, `describe_table(s)` leaves out hidden columns, and `get_relationships` leaves out links that touch hidden names. The agent's own schema overview is filtered the same way. Because the model never sees a hidden name, it normally never writes it.
 2. **Check every query.** If the model names a hidden table or column anyway, `execute_query` and `explain_query` refuse before the database sees the query, with an error that says the access policy hid it.
-3. **The database enforces it.** The reliable boundary is a database account that cannot read those columns. The [guide](/guide/access-policy#make-the-database-enforce-it) shows the `GRANT` statements.
+3. **The database enforces it.** The reliable boundary is a database account that cannot read those columns. `dbask grants` generates the `GRANT` statements from the same policy, so the two layers cannot drift apart. See the [guide](/guide/access-policy#make-the-database-enforce-it).
 
 Layers 1 and 2 are ours. Layer 3 is the database's, and it is the only one that does not depend on dbask reading SQL correctly.
 
@@ -26,6 +26,17 @@ There is no SQL parser here, only the tokenizer that the [validator](/how-it-wor
 4. For each named table, look up its columns, and note which are hidden. If any identifier in the query matches a hidden column of those tables, refuse. This includes uses that return nothing, like `WHERE email LIKE 'a%'`, because filtering on a hidden value reveals it one letter at a time.
 5. If a named table has hidden columns, also refuse the forms that include them without naming them: `SELECT *` and `t.*`, and `NATURAL JOIN`. `COUNT(*)` is fine.
 6. On PostgreSQL, also refuse a table or alias name used as a whole row (`SELECT users FROM users`), which returns every column.
+
+## How `dbask grants` works
+
+It reuses the policy object, so the rules are the same ones that hide names from the model.
+
+1. Load the policy (a policy that cannot be read stops it) and the `DB_*` settings. No AI key is needed.
+2. List the tables and describe each one through the normal database adapter. This only reads schema.
+3. For each table, ask the policy which columns are visible. A hidden table is skipped; a table whose every column is hidden is skipped; a table with all columns visible gets one table-level `GRANT SELECT`; otherwise it gets a column-level `GRANT SELECT (...)`.
+4. Print the SQL to stdout and a one-line summary to stderr. The account name and host are validated before they are written into the SQL, and identifiers are quoted. Nothing is executed.
+
+Because grants are only ever additive and list names explicitly, anything the script does not mention stays unreadable, including tables created later.
 
 ## Rules that always hold
 
