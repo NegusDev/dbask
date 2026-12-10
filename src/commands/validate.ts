@@ -4,6 +4,7 @@ import { createDatabaseAdapter, isSupportedDriver } from '../database/factory.js
 import { createAiProvider } from '../ai/factory.js';
 import type { AiProvider } from '../ai/provider.js';
 import {
+  contextOptionsFromEnv,
   findLegacyContextFile,
   LEGACY_DATABASE_CONTEXT_FILE,
   loadDatabaseContext,
@@ -42,7 +43,7 @@ const defaultDependencies: ValidateDependencies = {
   loadConfig: () => loadConfig(),
   createDatabase: (config) => createDatabaseAdapter(config),
   createProvider: createAiProvider,
-  loadContext: () => loadDatabaseContext(),
+  loadContext: () => loadDatabaseContext(contextOptionsFromEnv()),
   findLegacyContext: () => findLegacyContextFile(),
   loadAccessPolicy: () => loadAccessPolicy(),
 };
@@ -198,7 +199,7 @@ export async function runValidationChecks(
     if (context.content) {
       add('Business context (dbask.md)', 'pass', `Loaded ${context.content.length} characters from ${context.source ?? 'dbask.md'}.`);
     } else {
-      add('Business context (dbask.md)', 'skip', 'No dbask.md found. This is optional.');
+      add('Business context (dbask.md)', 'skip', 'No dbask.md found in the working directory. This is optional.');
 
       // Before 0.2.0 this file was called sql-ai.md. It is silently ignored now,
       // so say so once here instead of leaving people with unexplained answers.

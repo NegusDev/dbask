@@ -25,7 +25,21 @@ export async function findLegacyContextFile(cwd: string = process.cwd()): Promis
 
 export interface DatabaseContextLoaderOptions {
   cwd?: string;
+  /** A file name, or a path (absolute, or relative to `cwd`). */
   fileName?: string;
+  /** Fail instead of returning an empty context when the file is missing or empty. */
+  required?: boolean;
+}
+
+/**
+ * Reads `DBASK_CONTEXT_FILE`. When it is set the file must exist: a path someone
+ * typed that points nowhere is a mistake to report, not a reason to run without context.
+ */
+export function contextOptionsFromEnv(
+  env: NodeJS.ProcessEnv = process.env,
+): Pick<DatabaseContextLoaderOptions, 'fileName' | 'required'> {
+  const fileName = env.DBASK_CONTEXT_FILE?.trim();
+  return fileName ? { fileName, required: true } : {};
 }
 
 /**
@@ -43,7 +57,10 @@ export async function loadDatabaseContext(
     await access(path, constants.R_OK);
     const content = (await readFile(path, 'utf8')).trim();
 
-    if (!content) return {};
+    if (!content) {
+      if (options.required) throw new Error(`The context file ${path} is empty.`);
+      return {};
+    }
 
     return { content, source: path };
   } catch (error) {
@@ -51,7 +68,10 @@ export async function loadDatabaseContext(
       ? (error as { code?: string }).code
       : undefined;
 
-    if (code === 'ENOENT') return {};
+    if (code === 'ENOENT') {
+      if (options.required) throw new Error(`The context file ${path} was not found (set by DBASK_CONTEXT_FILE).`);
+      return {};
+    }
 
     throw error;
   }
