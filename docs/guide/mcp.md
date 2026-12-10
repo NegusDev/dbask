@@ -97,7 +97,18 @@ Any MCP client library can launch `dbask mcp` as a child process and call the to
 
 ## Business context is opt-in
 
-Set `DBASK_MCP_CONTEXT=on` to offer your [`dbask.md`](/guide/context) to the client as the `get_business_context` tool. The file is read from the directory the client starts the server in, and it is sent to whichever AI app connects, so it is off by default.
+Set `DBASK_MCP_CONTEXT=on` to offer your [`dbask.md`](/guide/context) to the client as the `get_business_context` tool. It is sent to whichever AI app connects, so it is off by default.
+
+The file is read once, when the server starts, from the directory the client starts the server in. Many clients start servers in their own directory, not your project, so set the full path in the `env` block:
+
+```json
+"env": {
+  "DBASK_MCP_CONTEXT": "on",
+  "DBASK_CONTEXT_FILE": "/home/me/projects/school/dbask.md"
+}
+```
+
+On start, the server prints one line to stderr (where clients show server logs) saying which file it loaded, or that none was found. If `DBASK_CONTEXT_FILE` is set and the file is missing or empty, the server does not start. Restart the server after editing the file.
 
 ## Hide tables and columns
 

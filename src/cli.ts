@@ -9,7 +9,7 @@ import { CliAgentObserver } from './cli-observer.js';
 import { SchemaCache } from './schema/cache.js';
 import { createRequire } from 'node:module';
 import { parseCli } from './cli-args.js';
-import { loadDatabaseContext } from './context/db-context.js';
+import { contextOptionsFromEnv, loadDatabaseContext } from './context/db-context.js';
 import { runInit } from './commands/init.js';
 import { runValidate } from './commands/validate.js';
 import { renderMarkdown } from './ui/markdown.js';
@@ -102,7 +102,7 @@ async function main(): Promise<void> {
   const database = createDatabaseAdapter(config.database);
 
   const provider = createAiProvider(config.ai);
-  const databaseContext = await loadDatabaseContext();
+  const databaseContext = await loadDatabaseContext(contextOptionsFromEnv());
   const schemaCache = new SchemaCache({ ttlMs: config.schema.cacheTtlMs });
   const agent = new Agent(
     provider,

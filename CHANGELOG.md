@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- **`DBASK_CONTEXT_FILE`** sets the path of the business context file, so it no longer has to sit in the directory dbask starts in. MCP clients often start the server in their own directory, which made `dbask.md` impossible to find. When it is set, the file must exist and not be empty, or dbask stops with a message naming the path.
+
+### Changed
+- `dbask mcp` with `DBASK_MCP_CONTEXT=on` now prints one line to stderr saying which context file it loaded, or that none was found in the working directory.
+
 ## [0.2.1] - 2026-12-08
 
 This release lets you hide tables and columns from the model, connect with a single `DATABASE_URL`, and keeps large MySQL results from costing memory. It also adds `dbask grants` and an Advanced section in the docs.
