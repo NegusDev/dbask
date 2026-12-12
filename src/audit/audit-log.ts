@@ -1,17 +1,3 @@
-    let handle: FileHandle | undefined;
-
-    try {
-      handle = await open(full, 'a', 0o600);
-      // Windows lets a directory be opened; a log must be a regular file.
-      if (!(await handle.stat()).isFile()) throw new Error('it is not a regular file');
-      return new JsonlAuditLog(handle, full);
-    } catch (error) {
-      await handle?.close().catch(() => undefined);
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new AuditLogError(`Cannot write the audit log ${full}: ${reason}`, { cause: error });
-    }
-  }
-
 import { randomUUID } from 'node:crypto';
 import { open, type FileHandle } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -155,9 +141,15 @@ export class JsonlAuditLog implements AuditSink {
   static async open(path: string): Promise<JsonlAuditLog> {
     const full = resolve(path);
 
+    let handle: FileHandle | undefined;
+
     try {
-      return new JsonlAuditLog(await open(full, 'a', 0o600), full);
+      handle = await open(full, 'a', 0o600);
+      // Windows lets a directory be opened for appending, so check for one.
+      if ((await handle.stat()).isDirectory()) throw new Error('it is a directory');
+      return new JsonlAuditLog(handle, full);
     } catch (error) {
+      await handle?.close().catch(() => undefined);
       const reason = error instanceof Error ? error.message : String(error);
       throw new AuditLogError(`Cannot write the audit log ${full}: ${reason}`, { cause: error });
     }
