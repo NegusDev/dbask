@@ -2,6 +2,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { SchemaCache } from '../schema/cache.js';
 import type { AccessPolicy } from '../safety/access-policy.js';
+import { withAudit } from '../core/tools/audited.js';
+import type { AuditContext } from '../audit/audit-log.js';
 import { executeTool, type ToolName } from '../core/tools/registry.js';
 import { toolInputSchemas } from '../core/tools/schemas.js';
 import type { DatabaseAdapter, SqlSafetyPolicy, ToolContext } from '../core/types/index.js';
@@ -17,6 +19,8 @@ export interface DbaskMcpServerOptions {
   accessPolicy?: AccessPolicy;
   /** Contents of `dbask.md`. When set, the `get_business_context` tool is offered. */
   businessContext?: string;
+  /** Records every tool call. Omit to record nothing. */
+  audit?: AuditContext;
   version: string;
 }
 
@@ -57,6 +61,7 @@ export function createDbaskMcpServer(options: DbaskMcpServerOptions): McpServer 
     safety: options.safety,
     schemaCache: options.schemaCache,
     accessPolicy: options.accessPolicy,
+    audit: options.audit,
   };
 
   const server = new McpServer(
@@ -140,6 +145,10 @@ export function createDbaskMcpServer(options: DbaskMcpServerOptions): McpServer 
 
   if (options.businessContext) {
     const businessContext = options.businessContext;
+    const readBusinessContext = withAudit('get_business_context', async () => ({
+      success: true,
+      data: businessContext,
+    }));
     server.registerTool(
       'get_business_context',
       {
@@ -148,7 +157,12 @@ export function createDbaskMcpServer(options: DbaskMcpServerOptions): McpServer 
           'Return the notes the database owner wrote about what tables and columns mean, business rules and naming. Read them before writing SQL.',
         annotations: READ_ONLY_TOOL,
       },
-      () => ({ content: [{ type: 'text', text: truncate(businessContext) }] }),
+      async () => {
+        const result = await readBusinessContext({}, context);
+        return result.success
+          ? { content: [{ type: 'text', text: truncate(businessContext) }] }
+          : failure(result.error ?? 'The tool failed.');
+      },
     );
   }
 

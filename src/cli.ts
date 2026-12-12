@@ -9,6 +9,7 @@ import { CliAgentObserver } from './cli-observer.js';
 import { SchemaCache } from './schema/cache.js';
 import { createRequire } from 'node:module';
 import { parseCli } from './cli-args.js';
+import { openAuditLogFromEnv } from './audit/audit-log.js';
 import { loadDatabaseContext } from './context/db-context.js';
 import { runInit } from './commands/init.js';
 import { runValidate } from './commands/validate.js';
@@ -87,6 +88,8 @@ async function main(): Promise<void> {
   const config = loadConfig();
   // A policy that cannot be read stops the run: it must never mean "no policy".
   const accessPolicy = loadAccessPolicy();
+  // Likewise a log that was asked for but cannot be written.
+  const audit = await openAuditLogFromEnv(process.env, 'cli');
   const errStyle = createStyle(process.stderr);
   const outStyle = createStyle(process.stdout);
 
@@ -111,6 +114,7 @@ async function main(): Promise<void> {
       safety: config.safety,
       schemaCache,
       accessPolicy,
+      audit,
     },
     {
       maxSteps: config.agent.maxSteps,
@@ -164,6 +168,7 @@ async function main(): Promise<void> {
   } finally {
     spinner.stop();
     await database.close?.();
+    await audit?.sink.close?.().catch(() => undefined);
   }
 }
 

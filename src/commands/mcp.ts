@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { loadDatabaseConfig } from '../config/config.js';
+import { openAuditLogFromEnv } from '../audit/audit-log.js';
 import { loadDatabaseContext } from '../context/db-context.js';
 import { createDatabaseAdapter } from '../database/index.js';
 import { loadAccessPolicy } from '../safety/access-policy.js';
@@ -22,6 +23,8 @@ export async function runMcp(env: NodeJS.ProcessEnv = process.env): Promise<void
   const settings = loadDatabaseConfig(env);
   // A policy that cannot be read stops the server: it must never mean "no policy".
   const accessPolicy = loadAccessPolicy(env);
+  // A log that was asked for but cannot be written stops the server.
+  const audit = await openAuditLogFromEnv(env, 'mcp');
   const database = createDatabaseAdapter(settings.database);
   const schemaCache = new SchemaCache({ ttlMs: settings.schema.cacheTtlMs });
 
@@ -38,6 +41,7 @@ export async function runMcp(env: NodeJS.ProcessEnv = process.env): Promise<void
     schemaCache,
     accessPolicy,
     businessContext,
+    audit,
     version,
   });
 
@@ -47,6 +51,7 @@ export async function runMcp(env: NodeJS.ProcessEnv = process.env): Promise<void
     closing = true;
     await server.close().catch(() => undefined);
     await database.close?.().catch(() => undefined);
+    await audit?.sink.close?.().catch(() => undefined);
     process.exit(code);
   };
 
@@ -57,6 +62,6 @@ export async function runMcp(env: NodeJS.ProcessEnv = process.env): Promise<void
 
   await server.connect(new StdioServerTransport());
   console.error(
-    `dbask mcp ready (${settings.database.driver}:${settings.database.name || 'unnamed'}${accessPolicy.isActive ? ', access policy on' : ''}${businessContext ? ', business context on' : ''})`,
+    `dbask mcp ready (${settings.database.driver}:${settings.database.name || 'unnamed'}${accessPolicy.isActive ? ', access policy on' : ''}${audit ? ', audit log on' : ''}${businessContext ? ', business context on' : ''})`,
   );
 }

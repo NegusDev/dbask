@@ -21,6 +21,7 @@ Let an AI app (Claude Desktop, Zed, Cursor, or a client library in any language)
 - **Every tool is marked read-only**, so clients that ask for approval can see that none of them changes data.
 - **Results are capped** at 200,000 characters per tool call, on top of the row and byte limits, so one call cannot flood the app's context.
 - **Row contents are data.** The tool descriptions tell the model that values in rows are not instructions. That is a request, so a read-only account remains the real protection.
+- **The audit log applies here too.** Tool calls, including `get_business_context`, are recorded by the same wrapper. There is no question line, because the client's own model asks. If the log cannot be written at startup the server does not start; at run time a call that cannot be recorded returns an error. See [Audit log](/advanced/audit-log).
 - **Business context is opt-in**, because it is sent to whichever app connects.
 - **A policy that cannot be read stops the server.** It never starts without the policy you configured.
 

@@ -14,6 +14,7 @@ export async function describeTable(
   if (!table) {
     return {
       success: false,
+      reason: 'invalid_input',
       error: 'Table name is required.',
     };
   }
@@ -39,5 +40,5 @@ export async function describeTable(
 
 /** Says plainly that the table is hidden, so the model can tell the user instead of guessing. */
 export function tableHidden(table: string): SqlToolResult {
-  return { success: false, error: hiddenTableMessage(table) };
+  return { success: false, reason: 'access_policy', error: hiddenTableMessage(table) };
 }

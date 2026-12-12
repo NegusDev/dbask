@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 import { loadConfig, type AppConfig } from '../config/config.js';
 import { createDatabaseAdapter, isSupportedDriver } from '../database/factory.js';
+import { JsonlAuditLog } from '../audit/audit-log.js';
 import { createAiProvider } from '../ai/factory.js';
 import type { AiProvider } from '../ai/provider.js';
 import {
@@ -29,6 +30,8 @@ export interface ValidateDependencies {
   findLegacyContext: () => Promise<string | undefined>;
   /** Builds the access policy from the environment. Defaults to `loadAccessPolicy`. */
   loadAccessPolicy?: () => AccessPolicy;
+  /** Opens and closes the audit log named by `DBASK_AUDIT_LOG`, returning its path, or undefined when unset. */
+  checkAuditLog?: () => Promise<string | undefined>;
 }
 
 export interface ValidateOptions {
@@ -45,6 +48,13 @@ const defaultDependencies: ValidateDependencies = {
   loadContext: () => loadDatabaseContext(),
   findLegacyContext: () => findLegacyContextFile(),
   loadAccessPolicy: () => loadAccessPolicy(),
+  checkAuditLog: async () => {
+    const path = process.env.DBASK_AUDIT_LOG?.trim();
+    if (!path) return undefined;
+    const log = await JsonlAuditLog.open(path);
+    await log.close();
+    return log.path;
+  },
 };
 
 function describeError(error: unknown): string {
@@ -213,6 +223,15 @@ export async function runValidationChecks(
     }
   } catch (error) {
     add('Business context (dbask.md)', 'fail', describeError(error));
+  }
+
+  if (deps.checkAuditLog) {
+    try {
+      const path = await deps.checkAuditLog();
+      if (path) add('Audit log', 'pass', `Writable: ${path}.`);
+    } catch (error) {
+      add('Audit log', 'fail', describeError(error));
+    }
   }
 
   return results;

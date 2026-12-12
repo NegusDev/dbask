@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- **Audit log.** Set `DBASK_AUDIT_LOG` to a file path and dbask appends one JSON line per question (`question`, `answer`) and per tool call (`tool_start`, `tool_end`) from the CLI, the SDK and `dbask mcp`. Lines hold the SQL, the outcome, a reason for refusals and errors (`validation`, `access_policy`, `connection`, `timeout`, `database`), the row count and the duration; result rows are never written. It is off by default. If the file cannot be written, dbask does not run what it cannot record: startup fails, a call whose start line cannot be written is not run, and a result whose end line cannot be written is withheld. `dbask validate` checks the path. SDK: `JsonlAuditLog`, `createAuditContext` and `ToolContext.audit` (experimental). See Advanced, Audit log.
+- `SqlToolResult.reason` (experimental) says why a tool call failed, when the tool knows.
+
 ## [0.2.1] - 2026-12-08
 
 This release lets you hide tables and columns from the model, connect with a single `DATABASE_URL`, and keeps large MySQL results from costing memory. It also adds `dbask grants` and an Advanced section in the docs.
