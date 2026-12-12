@@ -20,6 +20,7 @@ export async function explainQuery(
   if (!validation.valid || !validation.sql) {
     return {
       success: false,
+      reason: 'validation',
       error: validation.reason ?? 'SQL query failed validation.',
     };
   }
@@ -27,6 +28,7 @@ export async function explainQuery(
   if (!/^(SELECT|WITH)\b/i.test(validation.sql)) {
     return {
       success: false,
+      reason: 'validation',
       error: 'Only SELECT or WITH queries can be explained by this tool.',
     };
   }
@@ -38,7 +40,7 @@ export async function explainQuery(
       context.accessPolicy,
       schemaLookup(context),
     );
-    if (!access.ok) return { success: false, error: access.reason };
+    if (!access.ok) return { success: false, reason: 'access_policy', error: access.reason };
   }
 
   try {

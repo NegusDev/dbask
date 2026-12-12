@@ -16,11 +16,22 @@ When the model calls `execute_query` (or `explain_query`), the call passes throu
 
 Around the tools, the agent adds its own bounds: at most three SQL attempts per question, the same SQL is never run twice, and a step budget. See [Agent loop](/how-it-works/agent-loop).
 
+## Audit log
+
+When `DBASK_AUDIT_LOG` is set, every tool call is recorded around this pipeline, in one place: the tool registry wraps each tool, so the CLI, the SDK agent and the MCP server all record the same way.
+
+1. A `tool_start` line is written and flushed to disk **before** the call. If that fails, the call does not run.
+2. The tool runs through the steps above.
+3. A `tool_end` line is written with the outcome, a reason (`validation`, `access_policy`, `connection`, ...) and the row count. If that fails, the result is withheld.
+
+The order is what makes "no record, no query" true, instead of "we try to record". Result rows are never written. See [Audit log](/advanced/audit-log).
+
 ## Rules that always hold
 
 - **Every path uses the same tools.** The CLI, the SDK and the MCP server call the same functions, so none of them can skip a step.
 - **Refusals are results, not crashes.** A refused query comes back to the model as an error message saying why, so it can correct itself or tell the user. It is flagged as not executed, which means it does not use up one of the model's attempts.
 - **Fail closed.** When a check cannot tell whether something is safe, it refuses. A false refusal costs one retry; a missed one could cost data.
+- **With an audit log on, no record means no query.** A call is not run until its start line is on disk, and a result is not returned until its end line is.
 - **The database has the last word.** Steps 1 and 2 are checks on text. Step 3 is enforced by the database, and is the one that does not depend on dbask understanding the SQL correctly.
 
 ## When something fails
