@@ -55,6 +55,7 @@ export default defineConfig({
         text: 'Advanced',
         items: [
           { text: 'Overview', link: '/advanced/' },
+          { text: 'Audit log', link: '/advanced/audit-log' },
           { text: 'Restricted account (grants)', link: '/advanced/grants' },
         ],
       },

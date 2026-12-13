@@ -22,6 +22,8 @@ Let an AI app (Claude Desktop, Zed, Cursor, or a client library in any language)
 - **Results are capped** at 200,000 characters per tool call, on top of the row and byte limits, so one call cannot flood the app's context.
 - **Row contents are data.** The tool descriptions tell the model that values in rows are not instructions. That is a request, so a read-only account remains the real protection.
 - **Business context is opt-in**, because it is sent to whichever app connects. The file is read once at startup, from `DBASK_CONTEXT_FILE` if set or `dbask.md` in the working directory. If context is on and no file is found, or it is empty, the server refuses to start and names the directory it searched. It logs which file it loaded on stderr, because stdout carries the protocol. Code that builds the server itself can pass `businessContextError`: the `get_business_context` tool is then still offered and returns that message as an error.
+- **The audit log applies here too.** Tool calls, including `get_business_context`, are recorded by the same wrapper. There is no question line, because the client's own model asks. If the log cannot be written at startup the server does not start; at run time a call that cannot be recorded returns an error. See [Audit log](/advanced/audit-log).
+- **Business context is opt-in**, because it is sent to whichever app connects.
 - **A policy that cannot be read stops the server.** It never starts without the policy you configured.
 
 ## When something fails

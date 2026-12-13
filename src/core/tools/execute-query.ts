@@ -17,6 +17,7 @@ export async function executeQuery(
     return {
       success: false,
       executionAttempted: false,
+      reason: 'validation',
       error: validation.reason ?? 'SQL query failed validation.',
     };
   }
@@ -29,7 +30,7 @@ export async function executeQuery(
       schemaLookup(context),
     );
     if (!access.ok) {
-      return { success: false, executionAttempted: false, error: access.reason };
+      return { success: false, executionAttempted: false, reason: 'access_policy', error: access.reason };
     }
   }
 

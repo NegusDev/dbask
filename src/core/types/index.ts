@@ -117,6 +117,8 @@ export interface ToolContext {
   schemaCache?: import('../../schema/cache.js').SchemaCache;
   /** @experimental Hides tables and columns from the model. Omit to hide nothing. */
   accessPolicy?: import('../../safety/access-policy.js').AccessPolicy;
+  /** @experimental Records each tool call. Omit to record nothing. */
+  audit?: import('../../audit/audit-log.js').AuditContext;
 }
 
 export interface DatabaseContext {
@@ -138,4 +140,6 @@ export interface SqlToolResult {
      * False when SQL was rejected before database execution.
      */
   executionAttempted?: boolean;
+  /** @experimental Why the call failed, when the tool knows. Used by the audit log. */
+  reason?: import('../../audit/audit-log.js').ToolFailureReason;
 }

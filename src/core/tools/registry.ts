@@ -4,6 +4,7 @@ import { describeTables, type DescribeTablesInput } from './describe-tables.js';
 import { executeQuery, type ExecuteQueryInput } from './execute-query.js';
 import { explainQuery, type ExplainQueryInput } from './explain-query.js';
 import { getRelationships, type GetRelationshipsInput } from './get-relationships.js';
+import { withAudit } from './audited.js';
 import { listTables } from './list-tables.js';
 
 export type ToolName =
@@ -20,7 +21,7 @@ export interface RegisteredTool {
   execute: (input: unknown, context: ToolContext) => Promise<SqlToolResult>;
 }
 
-const tools: Record<ToolName, RegisteredTool> = {
+const definitions: Record<ToolName, RegisteredTool> = {
   list_tables: {
     name: 'list_tables',
     description: 'List the tables available in the connected database.',
@@ -52,6 +53,11 @@ const tools: Record<ToolName, RegisteredTool> = {
     execute: (input, context) => explainQuery(input as ExplainQueryInput, context),
   },
 };
+
+/** Every tool is wrapped once here, so the CLI, the SDK agent and MCP all write the audit log the same way. */
+const tools = Object.fromEntries(
+  Object.entries(definitions).map(([name, tool]) => [name, { ...tool, execute: withAudit(name, tool.execute) }]),
+) as Record<ToolName, RegisteredTool>;
 
 export function getTool(name: ToolName): RegisteredTool {
   return tools[name];
