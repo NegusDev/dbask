@@ -108,7 +108,7 @@ The file is read once, when the server starts, from the directory the client sta
 }
 ```
 
-On start, the server prints one line to stderr (where clients show server logs) saying which file it loaded, or that none was found. If `DBASK_CONTEXT_FILE` is set and the file is missing or empty, the server does not start. Restart the server after editing the file.
+On start, the server prints one line to stderr (where clients show server logs) saying which file it loaded. If `DBASK_MCP_CONTEXT` is on and no file is found (or it is empty), the server does not start and says which directory it searched, so you can fix the setting. Restart the server after editing the file.
 
 ## Hide tables and columns
 
