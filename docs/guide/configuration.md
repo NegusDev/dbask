@@ -63,6 +63,7 @@ Hide tables and columns from the model. See [Access policy](/guide/access-policy
 
 | Variable | Purpose | Default |
 |---|---|---|
+| `DBASK_CONTEXT_FILE` | Path to the business context file (absolute, or relative to the working directory). Use it when the app that starts dbask does not run in your project folder, which is common for MCP clients. If it is set, the file must exist and not be empty, or dbask stops. | `dbask.md` in the working directory |
 | `DBASK_MCP_CONTEXT` | `on` offers `dbask.md` to the connected MCP client as the `get_business_context` tool. It is sent to whichever AI app connects, so it is off by default. | `off` |
 
 `dbask mcp` reads only the [database](#database), [limits](#limits) and [access policy](#access-policy) settings, and needs no AI provider. See [MCP server](/guide/mcp).
