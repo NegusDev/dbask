@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { loadDatabaseConfig } from '../config/config.js';
-import { loadDatabaseContext } from '../context/db-context.js';
+import { contextOptionsFromEnv, loadDatabaseContext } from '../context/db-context.js';
 import { createDatabaseAdapter } from '../database/index.js';
 import { loadAccessPolicy } from '../safety/access-policy.js';
 import { SchemaCache } from '../schema/cache.js';
@@ -28,7 +28,20 @@ export async function runMcp(env: NodeJS.ProcessEnv = process.env): Promise<void
   // The business context is sent to whichever AI app connects, so it is opt-in.
   let businessContext: string | undefined;
   if (env.DBASK_MCP_CONTEXT === 'on') {
-    businessContext = (await loadDatabaseContext()).content;
+    const options = contextOptionsFromEnv(env);
+    // A path set in DBASK_CONTEXT_FILE that cannot be read stops the server, like the policy file.
+    const context = await loadDatabaseContext(options);
+    businessContext = context.content;
+
+    if (businessContext) {
+      console.error(`dbask mcp: business context loaded from ${context.source}.`);
+    } else {
+      // stdout carries the protocol, so this goes to stderr, where clients show server logs.
+      console.error(
+        `dbask mcp: DBASK_MCP_CONTEXT is on but no dbask.md was found in ${process.cwd()}. ` +
+          'MCP clients often start servers in their own directory: set DBASK_CONTEXT_FILE to the full path of the file.',
+      );
+    }
   }
 
   const version = createRequire(import.meta.url)('../../package.json').version as string;
