@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **`DBASK_CONTEXT_FILE`** sets the path of the business context file, so it no longer has to sit in the directory dbask starts in. MCP clients often start the server in their own directory, which made `dbask.md` impossible to find. When it is set, the file must exist and not be empty, or dbask stops with a message naming the path.
 
 ### Changed
-- `dbask mcp` with `DBASK_MCP_CONTEXT=on` now prints one line to stderr saying which context file it loaded, or that none was found in the working directory.
+- `dbask mcp` with `DBASK_MCP_CONTEXT=on` now prints one line to stderr saying which context file it loaded. If no file is found, or it is empty, the server **no longer starts** and names the directory it searched. Before, it started without context and only logged a warning. Set `DBASK_CONTEXT_FILE` or turn `DBASK_MCP_CONTEXT` off.
 
 ## [0.2.1] - 2026-12-08
 

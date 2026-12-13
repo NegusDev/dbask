@@ -25,8 +25,8 @@ function fakeAdapter(overrides: Partial<DatabaseAdapter> = {}): DatabaseAdapter 
 
 const open: Client[] = [];
 
-async function connect(database: DatabaseAdapter, businessContext?: string): Promise<Client> {
-  const server = createDbaskMcpServer({ database, safety, businessContext, version: '0.0.0-test' });
+async function connect(database: DatabaseAdapter, businessContext?: string, businessContextError?: string): Promise<Client> {
+  const server = createDbaskMcpServer({ database, safety, businessContext, businessContextError, version: '0.0.0-test' });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test-client', version: '1.0.0' });
   await Promise.all([server.connect(serverSide), client.connect(clientSide)]);
@@ -59,6 +59,14 @@ describe('dbask MCP server', () => {
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
       expect(tool.annotations?.destructiveHint, tool.name).toBe(false);
     }
+  });
+
+  it('answers get_business_context with the problem when context was requested but is missing', async () => {
+    const client = await connect(fakeAdapter(), undefined, 'no dbask.md was found');
+    expect((await client.listTools()).tools.map((tool) => tool.name)).toContain('get_business_context');
+    const result = await client.callTool({ name: 'get_business_context', arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain('no dbask.md was found');
   });
 
   it('offers get_business_context only when context is supplied', async () => {

@@ -76,3 +76,12 @@ export async function loadDatabaseContext(
     throw error;
   }
 }
+
+/** The message for `DBASK_MCP_CONTEXT=on` without a context file, shown at startup and by the tool. */
+export function missingContextMessage(cwd: string = process.cwd()): string {
+  return (
+    `DBASK_MCP_CONTEXT is on but no dbask.md was found in ${cwd}. ` +
+    'MCP clients often start servers in their own directory: set DBASK_CONTEXT_FILE to the full path of the file, ' +
+    'or turn DBASK_MCP_CONTEXT off.'
+  );
+}

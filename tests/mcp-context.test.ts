@@ -42,12 +42,13 @@ async function runMcp(cwd: string, env: Record<string, string>, done: RegExp): P
 }
 
 describe('dbask mcp business context', () => {
-  it('warns on stderr when context is on but no dbask.md is in the working directory', async () => {
+  it('refuses to start when context is on but no dbask.md is in the working directory', async () => {
     const cwd = await mkdtemp(join(tmpdir(), 'dbask-mcp-'));
     try {
-      const { stderr } = await runMcp(cwd, { DBASK_MCP_CONTEXT: 'on' }, /DBASK_CONTEXT_FILE/);
+      const { stderr, exitCode } = await runMcp(cwd, { DBASK_MCP_CONTEXT: 'on' }, /DBASK_CONTEXT_FILE/);
       expect(stderr).toMatch(/no dbask\.md was found/);
       expect(stderr).toMatch(/DBASK_CONTEXT_FILE/);
+      expect(exitCode).not.toBe(0);
     } finally {
       await rm(cwd, { recursive: true, force: true });
     }

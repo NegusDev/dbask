@@ -17,6 +17,12 @@ export interface DbaskMcpServerOptions {
   accessPolicy?: AccessPolicy;
   /** Contents of `dbask.md`. When set, the `get_business_context` tool is offered. */
   businessContext?: string;
+  /**
+   * Set when business context was asked for but is not available. The tool is
+   * still offered and answers with this message, so a client is told instead of
+   * the context silently missing.
+   */
+  businessContextError?: string;
   version: string;
 }
 
@@ -149,6 +155,20 @@ export function createDbaskMcpServer(options: DbaskMcpServerOptions): McpServer 
         annotations: READ_ONLY_TOOL,
       },
       () => ({ content: [{ type: 'text', text: truncate(businessContext) }] }),
+    );
+  }
+
+  if (!options.businessContext && options.businessContextError) {
+    const problem = options.businessContextError;
+    server.registerTool(
+      'get_business_context',
+      {
+        title: 'Get business context',
+        description:
+          'Business context was requested for this server but is not available. Calling this tool explains what is wrong.',
+        annotations: READ_ONLY_TOOL,
+      },
+      () => failure(problem),
     );
   }
 
