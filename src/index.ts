@@ -58,5 +58,14 @@ export type {
 
 export { SchemaCache } from './schema/cache.js';
 
+export { AuditLogError, JsonlAuditLog, createAuditContext } from './audit/audit-log.js';
+export type {
+  AuditContext,
+  AuditEvent,
+  AuditInterface,
+  AuditSink,
+  ToolFailureReason,
+} from './audit/audit-log.js';
+
 export { AccessPolicy, loadAccessPolicy } from './safety/access-policy.js';
 export type { AccessPolicyConfig } from './safety/access-policy.js';

@@ -12,11 +12,11 @@ export async function describeTables(
   const tables = [...new Set((input.tables ?? []).map((table) => table.trim()).filter(Boolean))];
 
   if (tables.length === 0) {
-    return { success: false, error: 'At least one table name is required.' };
+    return { success: false, reason: 'invalid_input', error: 'At least one table name is required.' };
   }
 
   if (tables.length > 10) {
-    return { success: false, error: 'A maximum of 10 tables can be described at once.' };
+    return { success: false, reason: 'invalid_input', error: 'A maximum of 10 tables can be described at once.' };
   }
 
   const hidden = tables.find((table) => context.accessPolicy?.isTableHidden(table));

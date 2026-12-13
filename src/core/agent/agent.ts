@@ -9,6 +9,15 @@ import type {
   ToolContext,
 } from "../types/index.js";
 import { noopAgentObserver, type AgentObserver } from "./observability.js";
+import {
+  AuditLogError,
+  clip,
+  shortId,
+  stamp,
+  type AuditContext,
+  type AuditEventBody,
+} from "../../audit/audit-log.js";
+import { isConnectionFailure } from "../tools/failure.js";
 import { getTools } from "../tools/registry.js";
 import { toolInputSchemas as schemas } from "../tools/schemas.js";
 import {
@@ -83,14 +92,21 @@ interface AskRuntime {
   attemptedQueries: Set<string>;
   /** Set when a tool failed because the database could not be reached. */
   connectionError?: string;
+  /** Set when a tool call was refused or withheld because the audit log could not be written. */
+  auditError?: string;
 }
 
-const CONNECTION_FAILURE =
-  /\b(ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNRESET)\b|connection terminated|timeout expired while connecting|connect timeout|server closed the connection unexpectedly|password authentication failed|access denied for user|connection is insecure|no pg_hba\.conf entry/i;
+export { isConnectionFailure };
 
-/** True when an error means the database itself is unreachable or rejected the login, so retrying or asking the model will not help. */
-export function isConnectionFailure(message: string | undefined): boolean {
-  return message !== undefined && CONNECTION_FAILURE.test(message);
+const AUDIT_STOPPED = "The audit log could not be written, so dbask stopped.";
+
+async function recordOrThrow(audit: AuditContext, body: AuditEventBody): Promise<void> {
+  try {
+    await audit.sink.record(stamp(audit, body));
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new AuditLogError(`${AUDIT_STOPPED} ${detail}`, { cause: error });
+  }
 }
 
 function cannotReach(reason: string): string {
@@ -174,6 +190,28 @@ export class Agent {
     const prompt = question.trim();
     if (!prompt) throw new Error("Question is required.");
 
+    const audit = this.context.audit;
+    if (!audit) return this.answer(prompt);
+
+    // Everything this question does is stamped with one id, so a reader can follow it.
+    const scoped: AuditContext = { ...audit, questionId: shortId("q") };
+    const startedAt = performance.now();
+    await recordOrThrow(scoped, { type: "question", question: clip(prompt) });
+
+    const result = await new Agent(this.provider, { ...this.context, audit: scoped }, this.options).answer(prompt);
+
+    await recordOrThrow(scoped, {
+      type: "answer",
+      steps: result.steps,
+      tool_calls: result.toolCalls,
+      incomplete: result.incomplete === true,
+      duration_ms: Math.round(performance.now() - startedAt),
+    });
+
+    return result;
+  }
+
+  private async answer(prompt: string): Promise<AgentResult> {
     const runtime: AskRuntime = {
       relationshipsInspected: false,
       relationships: [],
@@ -196,6 +234,8 @@ export class Agent {
         ...this.planStats(runtime),
       };
     }
+
+    if (relationshipResult.reason === "audit") throw new AuditLogError(relationshipResult.error ?? AUDIT_STOPPED);
 
     runtime.relationshipsInspected = relationshipResult.success;
     if (relationshipResult.success && Array.isArray(relationshipResult.data)) {
@@ -257,6 +297,8 @@ export class Agent {
     });
 
     const steps = result.steps ?? 1;
+
+    if (runtime.auditError) throw new AuditLogError(runtime.auditError);
 
     if (runtime.connectionError) {
       return {
@@ -576,6 +618,8 @@ export class Agent {
                 }
               }
             }
+
+            if (result.reason === "audit") runtime.auditError = result.error ?? AUDIT_STOPPED;
 
             if (!result.success && isConnectionFailure(result.error)) {
               runtime.connectionError = result.error;

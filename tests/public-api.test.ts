@@ -41,6 +41,14 @@ const STABLE = [
 ];
 
 const EXPERIMENTAL = [
+  'AuditContext',
+  'AuditEvent',
+  'AuditInterface',
+  'AuditLogError',
+  'AuditSink',
+  'JsonlAuditLog',
+  'ToolFailureReason',
+  'createAuditContext',
   'AccessPolicy',
   'AccessPolicyConfig',
   'loadAccessPolicy',
@@ -66,9 +74,14 @@ const EXPERIMENTAL_MEMBERS: Array<[string, string]> = [
   ['src/core/types/index.ts', 'kind'],
   ['src/core/types/index.ts', 'schemaCache'],
   ['src/core/types/index.ts', 'accessPolicy'],
+  ['src/core/types/index.ts', 'audit'],
+  ['src/core/types/index.ts', 'reason'],
 ];
 
 const RUNTIME_EXPORTS = [
+  'AuditLogError',
+  'JsonlAuditLog',
+  'createAuditContext',
   'AccessPolicy',
   'loadAccessPolicy',
   'Agent',
