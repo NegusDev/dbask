@@ -5,6 +5,7 @@ dbask.md
 evals/reports/*.json
 /dist/
 *.tgz
+*.jsonl
 
 docs/.vitepress/dist
 docs/.vitepress/cache
