@@ -1,126 +1,162 @@
 <!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;background:#fff}
+html,body{margin:0;background:#0a0f1f}
 svg{display:block;font-family:Inter,"Segoe UI",Helvetica,Arial,sans-serif}
 </style></head><body>
-<svg id="s" width="1000" height="680" viewBox="0 0 1000 680" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg id="s" width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg"></svg>
 <script>
-const NS='http://www.w3.org/2000/svg', svg=document.getElementById('s');
-const C={ink:'#1f2328',mut:'#656d76',line:'#d0d7de',bg:'#f6f8fa',blue:'#1f6feb',blueBg:'#dbeafe',vio:'#8250df',vioBg:'#efe6ff',grn:'#1a7f37',grnBg:'#dafbe1',amb:'#bf8700'};
-const el=(n,a={},p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
-const nodes={};
-function box(id,x,y,w,h,title,sub,o={}){
-  const g=el('g');const r=el('rect',{x,y,width:w,height:h,rx:10,fill:o.fill||C.bg,stroke:o.stroke||C.line,'stroke-width':1.5,'stroke-dasharray':o.dash||''},g);
-  const t1=el('text',{x:x+w/2,y:y+(sub?h/2-4:h/2+5),'text-anchor':'middle','font-size':o.fs||15,'font-weight':600,fill:C.ink},g);t1.textContent=title;
-  const t2=el('text',{x:x+w/2,y:y+h/2+15,'text-anchor':'middle','font-size':12,fill:C.mut},g);t2.textContent=sub||'';
-  nodes[id]={r,t1,t2,x,y,w,h,base:{fill:o.fill||C.bg,stroke:o.stroke||C.line},act:o.act||{fill:C.blueBg,stroke:C.blue}};
+const C={bg:'#0a0f1f',card:'#121a33',line:'#27345c',ink:'#e8eefb',mut:'#8c9bbf',blue:'#4d8dff',grn:'#3ddc97',red:'#ff5d6c',vio:'#a78bfa',amb:'#f5b84b',dim:'#1a2444'};
+const LY=332, STAGE_X=[484,634,784,934,1084], SW=132;
+const STAGES=[
+ ['Tools','list, describe,','execute, explain'],
+ ['SQL validator','one SELECT only','nothing else gets in'],
+ ['Access policy','hides tables and','columns you choose'],
+ ['Read-only session','always rolled back','never commits'],
+ ['Limits','row, size and','time caps']];
+const SPEED=560;
+const ease=u=>u<0?0:u>1?1:0.5-0.5*Math.cos(Math.PI*u);
+function mk(pts){const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,cum,len:cum[cum.length-1]}}
+function at(p,d){d=Math.max(0,Math.min(p.len,d));for(let i=1;i<p.pts.length;i++){if(d<=p.cum[i]){const f=(d-p.cum[i-1])/((p.cum[i]-p.cum[i-1])||1);return[p.pts[i-1][0]+(p.pts[i][0]-p.pts[i-1][0])*f,p.pts[i-1][1]+(p.pts[i][1]-p.pts[i-1][1])*f]}}return p.pts[p.pts.length-1]}
+const entry={cli:[[240,210],[355,210],[355,LY],[484,LY]],sdk:[[240,310],[355,310],[355,LY],[484,LY]],mcp:[[240,410],[440,410],[440,LY],[484,LY]]};
+const tail=[[1150,LY],[1150,396],[850,396],[850,480]];
+function route(via,stop){ // stop: stage index to be refused at, or -1 for full trip
+  const pts=entry[via].map(p=>p.slice());
+  if(stop>=0){pts.push([STAGE_X[stop]+SW/2-20,LY]);}
+  else{pts.push(...tail)}
+  return mk(pts);
 }
-// title
-el('text',{x:500,y:30,'text-anchor':'middle','font-size':20,'font-weight':700,fill:C.ink}).textContent='dbask: three interfaces, one engine';
-// shared engine group
-const grp=el('rect',{x:24,y:276,width:952,height:244,rx:14,fill:'none',stroke:C.line,'stroke-width':1.5,'stroke-dasharray':'6 5'});
-el('text',{x:44,y:296,'font-size':12,'font-weight':700,fill:C.mut,'letter-spacing':1}).textContent='SHARED ENGINE: the same tools and safety checks, whichever interface calls them';
-// row0 callers
-box('c0',40,46,250,52,'Terminal','',{fill:'#fff',fs:13});
-box('c1',320,46,250,52,'Your TypeScript app','',{fill:'#fff',fs:13});
-box('c2',630,46,330,52,'AI app (Claude Desktop, Cursor, Zed)','',{fill:'#fff',fs:13});
-// row1 interfaces
-box('i0',40,112,250,52,'CLI','dbask "question"');
-box('i1',320,112,250,52,'TypeScript SDK','new Agent(...).ask()');
-box('i2',630,112,330,52,'MCP server','dbask mcp');
-// row2 agent / no agent
-box('ag',40,190,530,56,'Agent','plans the query using your AI provider (OpenRouter, Gemini, Ollama...)',{fill:C.vioBg,stroke:'#c8b3f5',act:{fill:'#e3d4ff',stroke:C.vio}});
-box('na',630,190,330,56,'No agent needed','the AI app\'s own model writes the SQL',{fill:'#fff',stroke:C.line,dash:'5 4',act:{fill:'#fff',stroke:C.blue}});
-// engine rows
-box('t',40,308,920,52,'Tools','list_tables · describe_tables · get_relationships · execute_query · explain_query');
-box('sf',40,382,920,52,'Safety','SQL validator (one SELECT only) → row, size and time limits');
-box('ad',40,456,920,52,'Database adapters','MySQL / MariaDB · PostgreSQL: read-only session, always rolled back');
-// db
-box('db',380,552,240,52,'Your database','read-only account',{fill:'#fff'});
-// two lanes per column: request goes down (blue, left), response comes up (green, right)
-const arrow=(x,y,dir,c)=>el('path',{d:`M${x-5} ${y-dir*6} L${x} ${y} L${x+5} ${y-dir*6} Z`,fill:c});
-function lane(x,y1,y2,dash){
-  el('line',{x1:x-8,y1,x2:x-8,y2,stroke:'#c6dafc','stroke-width':2,'stroke-dasharray':dash||''});arrow(x-8,y2,1,'#c6dafc');
-  el('line',{x1:x+8,y1,x2:x+8,y2,stroke:'#b9e5c5','stroke-width':2,'stroke-dasharray':dash||''});arrow(x+8,y1,-1,'#b9e5c5');
+const SC=[
+ {via:'cli',stop:-1,tag:'CLI',q:'“How many orders per country?”',sql:'SELECT country, COUNT(*) FROM orders ... GROUP BY country',agent:true,
+  res:'3 rows returned',ok:true,cap:'Allowed: every check passes, the query runs read-only and is rolled back.'},
+ {via:'mcp',stop:1,tag:'MCP',q:'DELETE FROM orders',sql:'DELETE FROM orders',agent:false,
+  res:'Refused: only one SELECT is allowed',ok:false,cap:'Refused: writes never reach the database, whichever interface asks.'},
+ {via:'sdk',stop:2,tag:'SDK',q:'“List every customer email”',sql:'SELECT email FROM customers',agent:true,
+  res:'Refused: customers.email is hidden by policy',ok:false,cap:'Refused: hidden columns are invisible to the model and to its queries.'}];
+let T=1.0;
+for(const s of SC){
+  s.route=route(s.via,s.stop);
+  s.t0=T; s.fwd=s.route.len/SPEED; s.hold=s.stop>=0?1.0:0.9; s.back=s.route.len/SPEED*0.85; s.t1=s.t0+0.5+s.fwd; s.t2=s.t1+s.hold; s.t3=s.t2+s.back; s.end=s.t3+0.9; T=s.end+0.2;
 }
-[165,445,795].forEach(x=>{lane(x,98,112);});
-[165,445].forEach(x=>{lane(x,164,190);lane(x,246,308);});
-lane(795,164,308,'4 4');
-[[360,382],[434,456],[508,552]].forEach(([y1,y2])=>lane(500,y1,y2));
-// moving dot + label
-const trail=el('path',{d:'',stroke:C.blue,'stroke-width':3,fill:'none','stroke-linecap':'round','stroke-linejoin':'round',opacity:.4});svg.insertBefore(trail,svg.firstChild);
-const dot=el('circle',{r:9,fill:C.blue,cx:-50,cy:-50});
-const pill=el('g',{opacity:0});const pr=el('rect',{rx:9,height:20,fill:C.ink},pill);const pt=el('text',{'font-size':12,'font-weight':600,fill:'#fff','text-anchor':'middle',y:14},pill);
-const cap=el('text',{x:500,y:640,'text-anchor':'middle','font-size':15,fill:C.ink,'font-weight':500});
-const cap2=el('text',{x:500,y:662,'text-anchor':'middle','font-size':12.5,fill:C.mut});
-// scenes
-const SCENES=[
- {x:165,c:'c0',stops:['c0','i0','ag','t','sf','ad','db'],q:'How many students are enrolled?',qs:'typed in the terminal',
-  a:'12 students are enrolled.',as:'answer printed in the terminal',
-  down:['question','question','tool call','SQL','checked SQL','read-only','read-only'],up:['rows','rows','rows, capped','rows, capped','tool result','plain answer','answer'],
-  cap:'CLI: ask a question in the terminal',cap2:'The agent plans the SQL, every query passes the same checks, and the answer comes back in plain language.'},
- {x:445,c:'c1',stops:['c1','i1','ag','t','sf','ad','db'],q:'agent.ask("How many students?")',qs:'in your application',
-  a:'result.text = "12 students are enrolled."',as:'returned to your code',
-  down:['question','question','tool call','SQL','checked SQL','read-only','read-only'],up:['rows','rows','rows, capped','rows, capped','tool result','plain answer','answer'],
-  cap:'SDK: call the agent from your TypeScript code',cap2:'Same agent, same engine, embedded in your application.'},
- {x:795,c:'c2',stops:['c2','i2','na','t','sf','ad','db'],q:'How many students are enrolled?',qs:'you ask the AI app',
-  a:'12 students are enrolled.',as:'the app\'s own model writes the answer',
-  down:['tool call','tool call','tool call','SQL','checked SQL','read-only','read-only'],up:['rows','rows','rows, capped','rows, capped','tool result','tool result','tool result'],
-  cap:'MCP: your AI app uses the tools directly',cap2:'The app\'s own model writes the SQL and the final answer; dbask offers only the safe, read-only tools. No AI key needed.'}
-];
-const cy=id=>nodes[id].y+nodes[id].h/2;
-const D=8.2,TOTAL=D*SCENES.length;
-const ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
-function setNode(id,on,col){const n=nodes[id];n.r.setAttribute('fill',on?(col&&col.fill||n.act.fill):n.base.fill);n.r.setAttribute('stroke',on?(col&&col.stroke||n.act.stroke):n.base.stroke);n.r.setAttribute('stroke-width',on?2.5:1.5);}
-const GAPS=[104,177,277,371,445,530];           // vertical centres of the gaps between boxes, top to bottom
-const path=(S,dir)=>{                          // dir -1: down lane (left), +1: up lane (right)
-  const dx=dir*8,p=[];S.stops.forEach(id=>{if(id==='db')p.push({x:500+dx,y:cy('ad'),n:null});p.push({x:(id==='db'?500:S.x)+dx,y:cy(id),n:id});});return p;};
-function pointAt(p,pos){const n=p.length-1,seg=Math.min(Math.floor(pos),n-1),f=pos-seg;const A=p[seg],B=p[seg+1];return{x:A.x+(B.x-A.x)*f,y:A.y+(B.y-A.y)*f,seg};}
-function trailD(p,pos){const P=pointAt(p,pos);let d=`M${p[0].x} ${p[0].y}`;for(let i=1;i<=P.seg;i++)d+=` L${p[i].x} ${p[i].y}`;return d+` L${P.x} ${P.y}`;}
-const trailU=el('path',{d:'',stroke:C.grn,'stroke-width':3,fill:'none','stroke-linecap':'round','stroke-linejoin':'round',opacity:.45});svg.insertBefore(trailU,svg.firstChild);
-function gapLabel(p,seg,lab,x0){ // put the label in the gap that the segment ends in
-  const mid=(p[seg].y+p[seg+1].y)/2;const gy=GAPS.reduce((b,g)=>Math.abs(g-mid)<Math.abs(b-mid)?g:b,GAPS[0]);return gy;}
-function draw(T){
-  T=T%TOTAL;const si=Math.floor(T/D),t=T-si*D,S=SCENES[si];
-  Object.keys(nodes).forEach(k=>{setNode(k,false);});
-  const DEF={c0:'Terminal',c1:'Your TypeScript app',c2:'AI app (Claude Desktop, Cursor, Zed)'};
-  Object.keys(DEF).forEach(k=>{nodes[k].t1.textContent=DEF[k];nodes[k].t2.textContent='';});
-  const caller=nodes[S.c];caller.t1.textContent=S.q;caller.t2.textContent=S.qs;
-  const pd=path(S,-1),pu=path(S,1).reverse().map(p=>p),n=pd.length-1;
-  const t0=.8,t1=3.6,t2=4.3,t3=7.1;               // start hold, down, hold at the database, up
-  let phase,pos;
-  if(t<t0){phase='start';pos=0}
-  else if(t<t1){phase='down';pos=ease((t-t0)/(t1-t0))*n}
-  else if(t<t2){phase='hold';pos=n}
-  else if(t<t3){phase='up';pos=ease((t-t2)/(t3-t2))*n}
-  else{phase='end';pos=n}
-  const down=phase==='start'||phase==='down'||phase==='hold';
-  const P=pointAt(down?pd:pu,pos),path_=down?pd:pu;
-  // highlight
-  if(down){pd.forEach((q,i)=>{if(q.n&&(phase==='start'?i<=1:i<=pos+.02))setNode(q.n,true);});}
-  else{const G={fill:C.grnBg,stroke:C.grn};pu.forEach((q,i)=>{if(q.n&&(phase==='end'||i<=pos+.02))setNode(q.n,true,G);});}
-  dot.setAttribute('cx',phase==='end'?-50:P.x);dot.setAttribute('cy',P.y);dot.setAttribute('fill',down?C.blue:C.grn);
-  // trails: request trail stays faint during the response
-  trail.setAttribute('stroke',C.blue);trail.setAttribute('opacity',down?.4:.18);
-  trail.setAttribute('d',phase==='start'?'':trailD(pd,down?pos:n));
-  trailU.setAttribute('d',(phase==='up'||phase==='end')?trailD(pu,phase==='end'?n:pos):'');
-  // pill label
-  let lab='',gy=0,px=0;
-  const hops=pd.length-1;                          // 7 points incl. bend => 7 segments
-  if(phase==='down'||phase==='hold')lab=S.down[phase==='hold'?6:Math.min(P.seg,6)];
-  if(phase==='up')lab=S.up[Math.min(P.seg,6)];
-  if(phase==='start'||phase==='end')lab='';
-  const w=lab?lab.length*6.6+20:0;pr.setAttribute('width',w);pr.setAttribute('x',-w/2);pt.textContent=lab;
-  pr.setAttribute('fill',down?C.blue:C.grn);
-  if(lab){const mid=(path_[P.seg].y+path_[P.seg+1].y)/2;gy=GAPS.reduce((b,g)=>Math.abs(g-mid)<Math.abs(b-mid)?g:b,GAPS[0]);
-    const low=down?P.seg>=5:P.seg<=1;if(low)gy=530;
-    const cx=(low?500:S.x);px=down?cx-14-w/2:cx+14+w/2;}
-  pill.setAttribute('transform',`translate(${px},${gy-10})`);pill.setAttribute('opacity',lab?1:0);
-  // at the end the caller shows the answer
-  if(phase==='end'||(phase==='up'&&pos>=n-.15)){caller.t1.textContent=S.a;caller.t2.textContent=S.as;}
-  // payload note at the database
-  note.setAttribute('opacity',(phase==='hold'||(phase==='up'&&pos<1.2))?1:0);
-  cap.textContent=S.cap;cap2.textContent=S.cap2;
-}
-const note=el('text',{x:640,y:583,'font-size':12.5,fill:C.mut,opacity:0});note.textContent='SELECT COUNT(*) returns 12';
-window.draw=draw;window.TOTAL=TOTAL;draw(0);
+window.TOTAL=T+1.2;
+const X=(n,a,t)=>`<${n} ${Object.entries(a).map(([k,v])=>`${k}="${v}"`).join(' ')}${t==null?'/>':`>${t}</${n}>`}`;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const txt=(x,y,s,o={})=>X('text',Object.assign({x,y,'font-size':13,fill:C.ink,'text-anchor':'middle'},o),esc(s));
+function rect(x,y,w,h,o={}){return X('rect',Object.assign({x,y,width:w,height:h,rx:12,fill:C.card,stroke:C.line,'stroke-width':1.5},o))}
+function state(t){
+  for(const s of SC){ if(t>=s.t0-0.2 && t<s.end) return s }
+  return null}
+window.draw=function(t){
+  const sc=state(t); let o='';
+  // background dots
+  for(let x=20;x<1280;x+=40)for(let y=20;y<720;y+=40)o+=X('circle',{cx:x,cy:y,r:1.2,fill:'#16203f'});
+  // title
+  o+=txt(40,56,'dbask',{'font-size':36,'font-weight':800,'text-anchor':'start',fill:C.ink});
+  o+=txt(168,56,'the safe way to give an AI access to your database',{'font-size':17,'text-anchor':'start',fill:C.mut});
+  // in-flight strip
+  let tag='READY',tagc=C.mut,line='Three interfaces. One engine. Every question is checked before it touches your data.',lc=C.mut;
+  let p=null,dot=null,dotc=C.blue,phase='idle';
+  if(sc&&t>=sc.t0){
+    const reachedSql=false;
+    if(t<sc.t0+0.5){tag=sc.tag;tagc=C.blue;line=sc.q;lc=C.ink;phase='ask'}
+    else if(t<sc.t1){phase='fwd';tag=sc.tag;tagc=C.blue;lc=C.ink;
+      const d=ease((t-sc.t0-0.5)/sc.fwd)*sc.route.len; p=d;
+      const agentEnd=sc.route.cum[2]; // after leaving the interface lane
+      const qPhase = sc.agent && d<sc.route.cum[2]+60;
+      if(qPhase){line=sc.q}else{line=sc.sql;tag=sc.agent?'SQL':sc.tag}
+      dot=at(sc.route,d)}
+    else if(t<sc.t2){phase='hold';dot=at(sc.route,sc.route.len);
+      if(sc.ok){tag='DB';tagc=C.grn;line=sc.sql;lc=C.ink}else{tag='REFUSED';tagc=C.red;line=sc.res;lc=C.red;dotc=C.red}}
+    else if(t<sc.t3){phase='back';const d=(1-ease((t-sc.t2)/sc.back))*sc.route.len;dot=at(sc.route,d);dotc=sc.ok?C.grn:C.red;
+      tag=sc.ok?'RESULT':'REFUSED';tagc=sc.ok?C.grn:C.red;line=sc.res;lc=sc.ok?C.grn:C.red}
+    else {phase='done';tag=sc.ok?'RESULT':'REFUSED';tagc=sc.ok?C.grn:C.red;line=sc.res;lc=sc.ok?C.grn:C.red}
+  }
+  o+=rect(40,92,1200,44,{rx:10,fill:'#0e1630'});
+  const tw=tag.length*9+26;
+  o+=rect(52,100,tw,28,{rx:8,fill:tagc,stroke:'none',opacity:0.18});
+  o+=txt(52+tw/2,119,tag,{'font-size':13,'font-weight':700,fill:tagc,'letter-spacing':1});
+  o+=txt(52+tw+16,120,line,{'font-size':16,fill:lc,'text-anchor':'start','font-family':'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'});
+  const active=sc&&t>=sc.t0&&t<sc.end?sc:null;
+  const inEngine=dot&&dot[0]>=484;
+  // interface cards
+  const ifs=[['cli','CLI','dbask "your question"',172],['sdk','TypeScript SDK','agent.ask("...") in your app',272],['mcp','MCP server','dbask mcp, for AI apps',372]];
+  for(const [id,name,sub,y] of ifs){const on=active&&active.via===id;
+    o+=rect(40,y,200,76,{stroke:on?C.blue:C.line,fill:on?'#142a55':C.card});
+    o+=txt(140,y+34,name,{'font-size':17,'font-weight':700});o+=txt(140,y+56,sub,{fill:C.mut,'font-size':12.5});}
+  // agent
+  const agOn=active&&active.agent&&dot&&dot[0]<484&&phase!=='hold';
+  o+=rect(290,172,130,176,{stroke:agOn?C.vio:'#4b3f86',fill:agOn?'#2a2058':'#1b1840'});
+  o+=txt(355,226,'Agent',{'font-size':18,'font-weight':700,fill:C.vio});
+  o+=txt(355,252,'plans the SQL with',{fill:C.mut,'font-size':12.5});o+=txt(355,270,'your AI provider',{fill:C.mut,'font-size':12.5});
+  o+=txt(355,300,'OpenRouter, Gemini,',{fill:C.mut,'font-size':11.5});o+=txt(355,316,'Ollama',{fill:C.mut,'font-size':11.5});
+  // mcp bypass
+  o+=X('path',{d:'M240 410 H440 V332 H484',fill:'none',stroke:'#2d3d6e','stroke-width':2,'stroke-dasharray':'4 6'});
+  o+=txt(40,474,'No agent here: the AI app’s own model writes the SQL.',{'text-anchor':'start',fill:C.mut,'font-size':12.5});
+  // engine panel
+  o+=rect(460,160,780,280,{rx:16,fill:'#0d1530',stroke:'#2a3a6b','stroke-dasharray':'7 6'});
+  o+=txt(484,184,'SHARED ENGINE  ·  the same checks, whichever interface calls them',{'text-anchor':'start','font-size':12,'font-weight':700,fill:C.mut,'letter-spacing':1});
+  // audit band
+  let pulse=0;for(const s of SC){for(const e of [s.t0+0.1,s.t1,s.t3]){if(t>=e)pulse=Math.max(pulse,Math.exp(-(t-e)*3.2))}}
+  o+=rect(484,198,732,34,{rx:9,fill:'#2a2110',stroke:C.amb,opacity:0.45+0.55*pulse});
+  o+=X('circle',{cx:504,cy:215,r:5+3*pulse,fill:C.amb,opacity:0.5+0.5*pulse});
+  o+=txt(520,220,'AUDIT LOG',{'text-anchor':'start','font-size':12.5,'font-weight':700,fill:C.amb,'letter-spacing':1});
+  o+=txt(620,220,'every question, query and refusal is written first (optional)',{'text-anchor':'start','font-size':13,fill:'#e7cf9a'});
+  // stages
+  const stageState=i=>{ // 'off'|'pass'|'block'|'cur'
+    if(!active||phase==='ask'||phase==='idle')return 'off';
+    const cx=STAGE_X[i]+SW/2;
+    if(phase==='hold'||phase==='back'||phase==='done'){
+      if(active.stop===i)return t<active.t3?'block':'blockfade';
+      if(active.stop>=0&&i>active.stop)return 'off';
+      return 'pass'}
+    if(dot[0]>=STAGE_X[i]+SW-8)return 'pass';
+    if(dot[0]>=STAGE_X[i]-4)return 'cur';
+    return 'off'};
+  STAGES.forEach((s,i)=>{const st=(active&&(phase==='done'))?stageState(i):stageState(i);
+    const x=STAGE_X[i];let stroke=C.line,fill=C.card,badge='';
+    if(st==='cur'){stroke=C.blue;fill='#142a55'}
+    if(st==='pass'){stroke='#2b7a5b';fill='#102a2a';badge='ok'}
+    if(st==='block'||st==='blockfade'){stroke=C.red;fill='#3a1623';badge='no'}
+    o+=rect(x,246,SW,100,{stroke,fill,rx:11});
+    o+=txt(x+SW/2,274,s[0],{'font-size':14,'font-weight':700,fill:st==='off'?C.ink:'#fff'});
+    o+=txt(x+SW/2,296,s[1],{fill:C.mut,'font-size':11.5});o+=txt(x+SW/2,311,s[2],{fill:C.mut,'font-size':11.5});
+    if(badge==='ok'){o+=X('circle',{cx:x+SW-4,cy:250,r:9,fill:C.grn});o+=X('path',{d:`M${x+SW-8} 250 l3 3 l6 -6`,stroke:'#07251a','stroke-width':2.2,fill:'none','stroke-linecap':'round'})}
+    if(badge==='no'){o+=X('circle',{cx:x+SW-4,cy:250,r:9,fill:C.red});o+=X('path',{d:`M${x+SW-8} 246 l8 8 M${x+SW} 246 l-8 8`,stroke:'#fff','stroke-width':2.2,fill:'none','stroke-linecap':'round'})}
+  });
+  // lane line inside engine
+  o+=X('path',{d:`M484 ${LY} H1150`,stroke:'#22305c','stroke-width':2,fill:'none',opacity:0.0});
+  // adapters
+  const adOn=active&&active.ok&&(phase==='hold'||phase==='back'||(dot&&dot[1]>=390));
+  o+=rect(484,372,732,48,{rx:11,stroke:adOn?C.blue:C.line,fill:adOn?'#142a55':C.card});
+  o+=txt(850,394,'Database adapters',{'font-size':15,'font-weight':700});o+=txt(850,411,'MySQL · MariaDB · PostgreSQL',{fill:C.mut,'font-size':12});
+  // link from engine to db
+  o+=X('path',{d:'M850 420 V480',stroke:'#2d3d6e','stroke-width':2,fill:'none','stroke-dasharray':'4 6'});
+  // DB cylinder
+  const dbOn=active&&active.ok&&(phase==='hold'||phase==='back'||phase==='done');
+  const dc=dbOn?C.grn:C.line;
+  o+=X('path',{d:'M800 495 V545 a50 14 0 0 0 100 0 V495',fill:dbOn?'#102a2a':C.card,stroke:dc,'stroke-width':2});
+  o+=X('ellipse',{cx:850,cy:495,rx:50,ry:14,fill:dbOn?'#14352f':'#16203f',stroke:dc,'stroke-width':2});
+  o+=txt(850,540,'DB',{'font-size':14,'font-weight':800,fill:dbOn?C.grn:C.mut});
+  o+=X('rect',{x:918,y:486,width:84,height:24,rx:12,fill:C.blue,opacity:0.22});o+=txt(960,503,'read-only',{'font-size':13,'font-weight':700,fill:'#9cc0ff'});
+  o+=txt(918,534,'Your database',{'text-anchor':'start','font-size':16,'font-weight':700});o+=txt(918,553,'a read-only account',{'text-anchor':'start',fill:C.mut,'font-size':12.5});
+  // refusal note near db when blocked
+  if(active&&!active.ok&&(phase==='hold'||phase==='back'||phase==='done')){o+=txt(850,590,'The database was never touched.',{'font-size':13.5,fill:C.grn,'font-weight':600})}
+  // traveling dot
+  if(dot){
+    // trail
+    const back=phase==='back';
+    for(let k=5;k>=1;k--){const dd=(p!=null?p:0);}
+    o+=X('circle',{cx:dot[0],cy:dot[1],r:20,fill:dotc,opacity:0.14});
+    o+=X('circle',{cx:dot[0],cy:dot[1],r:12,fill:dotc,opacity:0.3});
+    o+=X('circle',{cx:dot[0],cy:dot[1],r:7,fill:dotc});
+  }
+  // caption
+  const capShow=active&&(phase==='hold'||phase==='back'||phase==='done');
+  if(capShow)o+=txt(640,622,active.cap,{'font-size':16,fill:active.ok?C.grn:'#ff8e99','font-weight':600});
+  else o+=txt(640,622,'',{});
+  // pills
+  const pills=[['Read-only by default',C.grn],['Hide what is sensitive',C.vio],['Every query on record',C.amb]];
+  const pw=[210,222,216];let px=640-(pw[0]+pw[1]+pw[2]+40)/2;
+  pills.forEach((q,i)=>{o+=rect(px,650,pw[i],34,{rx:17,fill:C.card,stroke:q[1],'stroke-width':1.5});o+=X('circle',{cx:px+20,cy:667,r:5,fill:q[1]});o+=txt(px+34,672,q[0],{'text-anchor':'start','font-size':14,'font-weight':600});px+=pw[i]+20});
+  document.getElementById('s').innerHTML=X('rect',{width:1280,height:720,fill:C.bg})+o;
+};
+draw(2.2);
 </script></body></html>

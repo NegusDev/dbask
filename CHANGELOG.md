@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- A redesigned architecture diagram (`docs/public/dbask-architecture.gif`) in the README and on the docs home page. It now shows an allowed query, a refused write and a hidden column going through the same checks, plus the audit log.
 - **`DBASK_CONTEXT_FILE`** sets the path of the business context file, so it no longer has to sit in the directory dbask starts in. MCP clients often start the server in their own directory, which made `dbask.md` impossible to find. When it is set, the file must exist and not be empty, or dbask stops with a message naming the path.
 
 ### Changed
