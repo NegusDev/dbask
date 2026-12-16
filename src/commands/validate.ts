@@ -1,3 +1,4 @@
+import { loadedEnvFiles } from '../config/env-files.js';
 import { ZodError } from 'zod';
 import { loadConfig, type AppConfig } from '../config/config.js';
 import { createDatabaseAdapter, isSupportedDriver } from '../database/factory.js';
@@ -111,7 +112,7 @@ export async function runValidationChecks(
     add(
       'Configuration',
       'fail',
-      `${describeError(error)}. Run "dbask init" to create a .env, or set these variables in your environment.`,
+      `${describeError(error)}. Run "dbask init" (or "dbask init --global") to create a .env, or set these variables in your environment.`,
     );
   }
 
@@ -368,6 +369,8 @@ export async function runValidate(args: string[]): Promise<void> {
   const options = parseValidateArgs(args);
   const results = await runValidationChecks(options);
 
+  const files = loadedEnvFiles();
+  console.log(files.length ? `Settings read from: ${files.join(', ')} (variables already in your environment win)\n` : 'Settings read from: your environment only (no .env file found)\n');
   console.log(formatValidationReport(results, createStyle(process.stdout)));
 
   if (results.some((result) => result.status === 'fail')) {

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import './cli-env.js';
 import { Agent } from './core/agent/index.js';
 import { loadConfig } from './config/config.js';
 import { loadAccessPolicy } from './safety/access-policy.js';
@@ -21,7 +22,7 @@ function printUsage(): void {
   const s = createStyle(process.stdout);
   console.log(`${s.bold('Usage:')}
   dbask "your question" [--mode natural|technical|debug]
-  dbask init [--force]
+  dbask init [--force] [--global]
   dbask validate [--skip-provider]
   dbask grants [--user NAME] [--host HOST]
   dbask mcp

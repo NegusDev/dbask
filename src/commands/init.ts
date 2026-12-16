@@ -1,8 +1,9 @@
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout } from 'node:process';
-import { readFile, writeFile, access, chmod } from 'node:fs/promises';
+import { readFile, writeFile, access, chmod, mkdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { globalEnvPath } from '../config/env-files.js';
 import { createDatabaseAdapter } from '../database/factory.js';
 import type { AiProviderName } from '../config/config.js';
 
@@ -115,7 +116,8 @@ export async function runInit(args: string[] = []): Promise<void> {
     throw new Error('The init command requires an interactive terminal. Configure environment variables for non-interactive use.');
   }
   const force = args.includes('--force');
-  const envPath = resolve(process.cwd(), '.env');
+  // --global saves where every folder can find it, so dbask works from anywhere.
+  const envPath = args.includes('--global') ? globalEnvPath() : resolve(process.cwd(), '.env');
   try {
     await access(envPath, constants.F_OK);
     if (!force) {
@@ -231,9 +233,10 @@ export async function runInit(args: string[] = []): Promise<void> {
     for (const key of ['OPENROUTER_API_KEY', 'GROQ_API_KEY', 'GOOGLE_GENERATIVE_AI_API_KEY', 'CEREBRAS_API_KEY', 'DEEPSEEK_API_KEY']) {
       if (key !== selectedKey) delete values[key];
     }
+    await mkdir(dirname(envPath), { recursive: true, mode: 0o700 });
     await saveEnvFile(envPath, values);
     stdout.write(`\n✓ Configuration saved to ${envPath}\n`);
-    stdout.write('  Keep .env out of version control; it contains credentials.\n\nSetup complete. Try:\n  dbask "How many records are in the database?"\n\n');
+    stdout.write('  It contains credentials: keep it out of version control.\n\nSetup complete. Try:\n  dbask "How many records are in the database?"\n\n');
   } finally {
     rl.close();
   }

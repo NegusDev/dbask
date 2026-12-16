@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - **MCP Registry listing.** `package.json` now carries `mcpName` and the repository has a `server.json`, so the server can be listed in the official MCP Registry. The publish workflow adds a `registry` job that registers each released version after npm publish succeeds (a failure there does not fail the release).
+- **Global settings file.** dbask now reads `~/.config/dbask/.env` (`%APPDATA%\dbask\.env` on Windows) for any setting the current folder does not define, so a global install works from any folder. `dbask init --global` writes it, `DBASK_ENV_FILE` points at any other file, and `dbask validate` says which files it read. Variables in your environment win, then `DBASK_ENV_FILE`, then the folder `.env`, then the global file. Relative file paths set in an env file are relative to that file.
 - A redesigned architecture diagram (`docs/public/dbask-architecture.gif`) in the README and on the docs home page. It now shows an allowed query, a refused write and a hidden column going through the same checks, plus the audit log.
 - **`DBASK_CONTEXT_FILE`** sets the path of the business context file, so it no longer has to sit in the directory dbask starts in. MCP clients often start the server in their own directory, which made `dbask.md` impossible to find. When it is set, the file must exist and not be empty, or dbask stops with a message naming the path.
 
