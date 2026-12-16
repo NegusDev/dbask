@@ -1,6 +1,7 @@
 {
   "name": "@negusdev/dbask",
   "version": "0.2.1",
+  "mcpName": "io.github.NegusDev/dbask",
   "private": false,
   "type": "module",
   "main": "./dist/index.js",

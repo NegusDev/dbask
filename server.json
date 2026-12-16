@@ -1,0 +1,50 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.NegusDev/dbask",
+  "title": "dbask",
+  "description": "Read-only database access for AI apps: query MySQL, MariaDB and PostgreSQL, with an access policy that hides sensitive tables and columns, and an optional audit log.",
+  "repository": {
+    "url": "https://github.com/NegusDev/dbask",
+    "source": "github"
+  },
+  "websiteUrl": "https://negusdev.github.io/dbask/",
+  "version": "0.2.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@negusdev/dbask",
+      "version": "0.2.1",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "DATABASE_URL",
+          "description": "Connection URL for a read-only database account, for example mysql://user:pass@host:3306/db or postgres://user:pass@host:5432/db. Alternatively set DB_DRIVER, DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "DBASK_DENY",
+          "description": "Comma-separated table.column entries the connected app must never see, for example users.email,users.password_hash.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "DBASK_AUDIT_LOG",
+          "description": "Path of a JSON Lines file that records every tool call. Off unless set.",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
