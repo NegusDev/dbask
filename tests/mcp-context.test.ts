@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(import.meta.dirname, '..');
@@ -10,7 +11,7 @@ const entry = join(root, 'src/cli.ts');
 
 /** Starts `dbask mcp` in `cwd`, collects stderr until `done` matches or the process exits, then stops it. */
 async function runMcp(cwd: string, env: Record<string, string>, done: RegExp): Promise<{ stderr: string; exitCode: number | null }> {
-  const child = spawn(process.execPath, ['--import', resolve(root, 'node_modules/tsx/dist/loader.mjs'), entry, 'mcp'], {
+  const child = spawn(process.execPath, ['--import', pathToFileURL(resolve(root, 'node_modules/tsx/dist/loader.mjs')).href, entry, 'mcp'], {
     cwd,
     env: {
       PATH: process.env.PATH ?? '',
