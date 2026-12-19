@@ -1,6 +1,19 @@
 # Configuration
 
-dbask reads `.env` in the current working directory plus the process environment. The repository's `.env.example` is a full template. The setup wizard (`dbask init`) writes the file for you.
+dbask reads settings from the process environment and from `.env` files. The repository's `.env.example` is a full template. The setup wizard (`dbask init`) writes the file for you.
+
+## Where settings come from
+
+When the same variable is set in more than one place, the first of these wins:
+
+1. Variables already in your environment (your shell, or the `env` block of an MCP client).
+2. The file named by `DBASK_ENV_FILE`. It must exist.
+3. `.env` in the current folder.
+4. The global file: `~/.config/dbask/.env` (in the folder named by `XDG_CONFIG_HOME` if that is set), or `dbask\.env` inside the folder named by `APPDATA` on Windows.
+
+Run `dbask init --global` to write the global file. With it, `dbask` works from any folder after a global install. `dbask validate` prints which files it read.
+
+A relative path in `DBASK_POLICY_FILE`, `DBASK_AUDIT_LOG` or `DBASK_CONTEXT_FILE` that comes from an env file is relative to that file, not to the folder you run dbask in. The global file holds your credentials, so `init` creates it readable by you only.
 
 Values in the process environment are used as given. The list below is checked against the configuration code, so every variable the code reads is documented here.
 
