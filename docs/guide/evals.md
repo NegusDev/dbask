@@ -14,7 +14,7 @@ On the 40-case internal benchmark (synthetic forex database, MySQL, `gemini-3.5-
 
 The cases are mostly simple lookups and joins, so treat this as a regression check, not a measure of accuracy on your own database.
 
-**There is no PostgreSQL accuracy figure yet.** The same 40 questions run on PostgreSQL, but the reports so far are not comparable with each other or with the MySQL figure.
+On PostgreSQL (`gemini-3.5-flash-lite`, plan off, 3 runs) the agent passed 35, 35 and 34 of the 40 cases (85% to 87.5%), including 9 of 10 refusal checks, with no provider errors. The four cases that fail every time are not yet diagnosed, so do not treat the gap to the MySQL figure as a PostgreSQL problem. The two figures are also from different commits, and the MySQL runs predate a fix to one reference answer. A plan-on run on PostgreSQL is still to come, so there is no PostgreSQL plan comparison yet.
 
 ## Run it yourself
 
