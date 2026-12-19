@@ -7,7 +7,13 @@ const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
 const server = JSON.parse(readFileSync(resolve(root, 'server.json'), 'utf8')) as {
   name: string;
   repository: { url: string };
-  packages: Array<{ registryType: string; identifier: string; transport: { type: string }; packageArguments?: Array<{ value: string }> }>;
+  packages: Array<{
+    registryType: string;
+    identifier: string;
+    transport: { type: string };
+    packageArguments?: Array<{ value: string }>;
+    environmentVariables?: Array<{ name: string }>;
+  }>;
 };
 
 // The MCP Registry checks that the published package names the same server as server.json.
@@ -27,5 +33,20 @@ describe('MCP Registry metadata', () => {
 
   it('keeps the repository URL in step with package.json', () => {
     expect(server.repository.url).toContain('github.com/NegusDev/dbask');
+  });
+
+  it('lists the settings an MCP client user can set, including the whole access policy', () => {
+    const names = server.packages[0]?.environmentVariables?.map((variable) => variable.name) ?? [];
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'DATABASE_URL',
+        'DBASK_DENY',
+        'DBASK_ALLOW',
+        'DBASK_POLICY_FILE',
+        'DBASK_MCP_CONTEXT',
+        'DBASK_CONTEXT_FILE',
+        'DBASK_AUDIT_LOG',
+      ]),
+    );
   });
 });

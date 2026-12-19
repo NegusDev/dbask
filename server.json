@@ -39,6 +39,30 @@
           "format": "string"
         },
         {
+          "name": "DBASK_ALLOW",
+          "description": "Comma-separated table or table.column entries the connected app may see. Everything else is hidden. Deny wins over allow.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "DBASK_POLICY_FILE",
+          "description": "Path of a JSON access policy file with deny and allow lists. The server refuses to start if the file is invalid.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "DBASK_MCP_CONTEXT",
+          "description": "Set to on to offer your dbask.md to the connected app as the get_business_context tool. Off by default, because the file is sent to the app's model.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "DBASK_CONTEXT_FILE",
+          "description": "Full path of the business context file. Set it when DBASK_MCP_CONTEXT is on, since MCP clients often start servers in their own folder.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
           "name": "DBASK_AUDIT_LOG",
           "description": "Path of a JSON Lines file that records every tool call. Off unless set.",
           "isRequired": false,
