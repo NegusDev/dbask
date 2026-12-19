@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://negusdev.github.io/dbask/",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@negusdev/dbask",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
