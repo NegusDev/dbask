@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-19
+
+This release adds an optional audit log, a global settings file so `dbask` works from any folder, a way to set the business context path, and a listing in the official MCP Registry. It also adds the first PostgreSQL accuracy figure and a redesigned architecture diagram.
+
 ### Added
 - **MCP Registry listing.** `package.json` now carries `mcpName` and the repository has a `server.json`, so the server can be listed in the official MCP Registry. The publish workflow adds a `registry` job that registers each released version after npm publish succeeds (a failure there does not fail the release).
 - **Global settings file.** dbask now reads `~/.config/dbask/.env` (`%APPDATA%\dbask\.env` on Windows) for any setting the current folder does not define, so a global install works from any folder. `dbask init --global` writes it, `DBASK_ENV_FILE` points at any other file, and `dbask validate` says which files it read. Variables in your environment win, then `DBASK_ENV_FILE`, then the folder `.env`, then the global file. Relative file paths set in an env file are relative to that file.
@@ -112,7 +116,8 @@ This release adds an MCP server, a documentation site, server-side read-only ses
 
 For earlier releases, see the [commit history](https://github.com/NegusDev/dbask/commits/dev) and the npm release list.
 
-[Unreleased]: https://github.com/NegusDev/dbask/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/NegusDev/dbask/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/NegusDev/dbask/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/NegusDev/dbask/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/NegusDev/dbask/compare/v0.1.9...v0.2.0
 [0.1.9]: https://github.com/NegusDev/dbask/compare/v0.1.8...v0.1.9
