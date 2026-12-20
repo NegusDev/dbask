@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.NegusDev/dbask",
   "title": "dbask",
-  "description": "Read-only database access for AI apps: query MySQL, MariaDB and PostgreSQL, with an access policy that hides sensitive tables and columns, and an optional audit log.",
+  "description": "Read-only database access for AI apps, with column hiding and an audit log. MySQL, MariaDB, Postgres",
   "repository": {
     "url": "https://github.com/NegusDev/dbask",
     "source": "github"

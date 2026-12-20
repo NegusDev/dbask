@@ -6,6 +6,7 @@ const root = resolve(import.meta.dirname, '..');
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { name: string; mcpName?: string };
 const server = JSON.parse(readFileSync(resolve(root, 'server.json'), 'utf8')) as {
   name: string;
+  description: string;
   repository: { url: string };
   packages: Array<{
     registryType: string;
@@ -48,5 +49,10 @@ describe('MCP Registry metadata', () => {
         'DBASK_AUDIT_LOG',
       ]),
     );
+  });
+
+  it('keeps the description within the registry limit of 100 characters', () => {
+    expect(server.description.length).toBeLessThanOrEqual(100);
+    expect(server.description.length).toBeGreaterThan(0);
   });
 });
