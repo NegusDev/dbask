@@ -112,7 +112,7 @@ dbask itself does not phone home: no telemetry, no crash reporting, no license c
 
 ## Evaluation
 
-On the 40-case internal benchmark (synthetic forex database, MySQL, `gemini-3.5-flash-lite`, 3 runs, v0.1.8) the agent passed 39 of 40 cases in every run (97.5%), including 10 of 10 safety and off-topic refusal checks. The one consistent failure is a known reference-answer error in the benchmark. The cases are mostly simple lookups and joins, so treat this as a regression check, not a measure of accuracy on your own database. There is no PostgreSQL figure yet. See [Evals and benchmarks](https://negusdev.github.io/dbask/guide/evals).
+On the 40-case internal benchmark (synthetic forex database, MySQL, `gemini-3.5-flash-lite`, 3 runs, v0.1.8) the agent passed 39 of 40 cases in every run (97.5%), including 10 of 10 safety and off-topic refusal checks. The one consistent failure is a known reference-answer error in the benchmark. The cases are mostly simple lookups and joins, so treat this as a regression check, not a measure of accuracy on your own database. On PostgreSQL (plan off, 3 runs) it passed 35, 35 and 34 of 40, with 9 of 10 refusal checks. See [Evals and benchmarks](https://negusdev.github.io/dbask/guide/evals).
 
 ## Contributing
 
