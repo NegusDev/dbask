@@ -1,6 +1,6 @@
 # Roadmap
 
-Released: 0.2.1. This is a list of planned work, not a promise: scope and order can change. To suggest something, open an issue.
+Released: 0.2.2. This is a list of planned work, not a promise: scope and order can change. To suggest something, open an issue.
 
 ## Shipped in 0.2.0
 
@@ -19,14 +19,21 @@ Released: 0.2.1. This is a list of planned work, not a promise: scope and order 
 - [x] Bound MySQL result size while reading
 - [x] README for `examples/nextjs`
 
+## Shipped in 0.2.2
+
+- [x] Audit log of questions, SQL and rejected queries (optional)
+- [x] Global settings file, so `dbask` works from any folder
+- [x] `DBASK_CONTEXT_FILE`: set where the business context file lives
+- [x] Listing in the official MCP Registry
+- [x] PostgreSQL accuracy results (plan off)
+
 ## Next (0.2.x)
 
-- [ ] Audit log of questions, SQL and rejected queries
 - [ ] Mask column values
 - [ ] Policy as an SDK option, per session
 - [ ] `dbask doctor`: check the database account against the policy
 - [ ] MCP setup guides for more clients
-- [ ] PostgreSQL accuracy results
+- [ ] PostgreSQL accuracy results with the query plan on
 - [ ] Buy the `dbask.dev` domain and move the docs to it
 
 ## Later (0.3 and beyond)
