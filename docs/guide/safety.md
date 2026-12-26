@@ -1,6 +1,6 @@
 # Safety model
 
-dbask applies several independent safeguards, but **it is not a complete security boundary by itself**. This page says what each layer does, what the combination covers, and what it does not.
+dbask applies several independent safeguards, but **it is not a complete security boundary by itself**. This page says what each layer does, what the combination covers, and what it does not. For the same ground organised by risk, see [What dbask protects against](/guide/threat-model).
 
 ## The layers
 
