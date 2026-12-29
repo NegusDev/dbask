@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Docs: [What dbask protects against](https://negusdev.github.io/dbask/guide/threat-model), a page that lists each risk, what dbask does about it, what is left, and what to do.
+
 ## [0.2.2] - 2026-12-19
 
 This release adds an optional audit log, a global settings file so `dbask` works from any folder, a way to set the business context path, and a listing in the official MCP Registry. It also adds the first PostgreSQL accuracy figure and a redesigned architecture diagram.
